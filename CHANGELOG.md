@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.3-beta.8
+
+- Coordinate timed Charge and Export for 30, 60, 90 and 120 minutes on Marstek sites.
+- Limit Venus support during timed export to net household demand and available export headroom.
+- Release coordinated control at the deadline or when the tile is switched off.
+
 ## 4.2.3-beta.7
 
 - Restore selected timed Charge and Export tiles with combined battery controls enabled.

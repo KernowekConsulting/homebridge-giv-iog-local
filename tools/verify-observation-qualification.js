@@ -71,7 +71,7 @@ function main() {
   const files = ['index.js', 'config.schema.json', 'package.json',
     ...fs.readdirSync(path.join(root, 'lib')).filter(n => n.endsWith('.js')).map(n => `lib/${n}`),
     ...fs.readdirSync(path.join(root, 'homebridge-ui/public')).filter(n => /\.(?:html|js)$/.test(n)).map(n => `homebridge-ui/public/${n}`)].sort();
-  if(['4.2.2','4.2.1','4.2.0','4.2.0-beta.1','4.2.0-beta.2','4.2.0-beta.7'].includes(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).version)){const walk=dir=>fs.readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):/\.(js|html)$/.test(e.name)?[dir+'/'+e.name]:[]);files.splice(0,files.length,...new Set(['index.js','config.schema.json','package.json','tools/verify-observation-qualification.js',...walk('lib'),...walk('homebridge-ui')]));files.sort();}
+  if(['4.2.3-beta.8','4.2.2','4.2.1','4.2.0','4.2.0-beta.1','4.2.0-beta.2','4.2.0-beta.7'].includes(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).version)){const walk=dir=>fs.readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):/\.(js|html)$/.test(e.name)?[dir+'/'+e.name]:[]);files.splice(0,files.length,...new Set(['index.js','config.schema.json','package.json','tools/verify-observation-qualification.js',...walk('lib'),...walk('homebridge-ui')]));files.sort();}
   const digest = crypto.createHash('sha256');
   for (const file of files) { digest.update(file + '\0'); digest.update(fs.readFileSync(path.join(root, file))); }
   const runtimeSha256 = digest.digest('hex');
