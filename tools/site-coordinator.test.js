@@ -42,3 +42,57 @@ test('AIO retains export priority while Venus covers a 2 kW household deficit',(
  state.gateway.gridExportW=6000;
  assert.equal(coordinator.step(state).venusW,0);
 });
+
+test('each duration preserves the percentage preferences and is not resumed after restart', t => {
+ const directory=fs.mkdtempSync(path.join(os.tmpdir(),'site-timed-'));
+ t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+ for(const family of ['charge','export']){
+  for(const minutes of [30,60,90,120]){
+   const file=path.join(directory,family+minutes+'.json'),state=new TargetState(file);
+   state.set(family,45);
+   state.startTimed({family,minutes,kind:family+minutes},10000,{target:family==='charge'?90:0});
+   assert.equal(state.intent.deadlineMs,10000+minutes*60000);
+   assert.equal(state.targets[family],45);
+   assert.equal(new TargetState(file).intent,null);
+  }
+ }
+});
+
+test('timed export covers net household demand within reserve, meter and deadline limits', () => {
+ const planner=new SiteCoordinator({venusOutputW:2500,higherDischargeLimitConfirmed:true});
+ const s=sample();
+ s.intent={mode:'export',target:0,deadlineMs:20000,tileKind:'export30',aioFloor:30,aioLimitW:6000};
+ Object.assign(s.gateway,{gridExportW:4600,aioDischargeW:6000,householdLoadW:1600,solarW:200});
+ s.venus.socPercent=80;
+ let plan=planner.step(s);
+ assert.equal(plan.aioW,6000);
+ assert.equal(plan.venusW,1200);
+ assert.equal(plan.actionEndAtMs,20000);
+ assert.equal(plan.aioW+plan.venusW+4600-6000,5800);
+ s.gateway.householdLoadW=300;
+ s.gateway.gridExportW=5900;
+ assert.equal(planner.step(s).venusW,0);
+ s.gateway.units[0].socPercent=30;
+ plan=planner.step(s);
+ assert.deepEqual([plan.aioW,plan.venusW],[0,0]);
+ s.gateway.units[0].socPercent=80;
+ s.context={localApiTimed:true};
+ s.nowMs=17000;
+ assert.equal(planner.step(s).reason,'telemetry-unavailable');
+ s.nowMs=20000;
+ s.gateway.observedAtMs=s.venus.observedAtMs=s.nowMs;
+ assert.equal(planner.step(s).reason,'intent-expired');
+});
+
+test('timed charge applies the configured ceiling to each battery and shares import headroom', () => {
+ const planner=new SiteCoordinator({importLimitW:4500});
+ const s=sample();
+ s.intent={mode:'charge',target:60,deadlineMs:20000,tileKind:'charge30'};
+ s.gateway.gridExportW=-3000;
+ let plan=planner.step(s);
+ assert.equal(plan.aioW,0);
+ assert.equal(plan.venusW,-1300);
+ s.venus.socPercent=60;
+ plan=planner.step(s);
+ assert.equal(plan.complete,true);
+});

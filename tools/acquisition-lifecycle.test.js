@@ -46,3 +46,28 @@ test('joint export retries a pre-write connect timeout on the next fresh plan',a
  await r.aio.tail;
  assert.equal(r.registers[59],0);
 });
+
+test('coordinated Export 120 keeps the native deadline and releases ownership on cancellation', async t => {
+ const r=rig(t,{latency:0});
+ Object.assign(r.p.config,{marstekIntegrationEnabled:true,marstekSitePreviewEnabled:true});
+ Object.assign(r.p.applianceControl,{manualExportTargetSoc:35,timedExportPowerKw:5});
+ r.p.sitePreview=r.ui;
+ r.ui.exportConfirmed=intent=>r.aio.exportConfirmed(intent);
+ await r.p.handleApplianceCommandSet('export120',true);
+ const intent=r.ui.state.intent;
+ assert.equal(intent.deadlineMs-Date.now(),120*60000);
+ t.mock.timers.tick(2000);
+ const plan=r.observe();
+ assert.equal(plan.aioW,5000);
+ const result=await r.aio.apply(plan,r.sample,intent);
+ assert.equal(result.status,'owned');
+ assert.equal(r.aio.owner.endAtMs,intent.deadlineMs);
+ assert.equal(r.registers[293],35);
+ assert.equal(r.registers[59],1);
+ assert.equal(r.ui.tileActive('export'),false);
+ assert.equal(await r.p.getApplianceCommandTruthState('export120'),true);
+ await r.p.handleApplianceCommandSet('export120',false);
+ await r.aio.tail;
+ assert.equal(r.registers[59],0);
+ assert.equal(r.ui.state.intent,null);
+});

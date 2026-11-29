@@ -382,7 +382,7 @@ class GivHomeModbusPlatform {
     }
     const loopbackControl = this.config.marstekControlEnabled === true && this.inverterHost === '127.0.0.1' && this.config.marstekGatewayHost === '127.0.0.1';
     this.marstekAioSession = new (require('./lib/marstek/aio-session').AioSession)(this,{qualified:loopbackControl,onFault:error=>{this.log.error('[Marstek] AIO restoration failed: %s',error.message);this.sitePreview.authority?.hold('aio-stop-unconfirmed');this.sitePreview.state?.cancel();this.sitePreview.refresh();void this.marstek.controlSession?.revoke();}});
-    this.sitePreview = new (require('./lib/marstek/site-homebridge').SiteHomebridge)(this.log, api, {...this.config,marstekTimedApi:venusTransport==='local-api'}, {exportConfirmed:intent=>this.marstekAioSession.exportConfirmed(intent),canControl:()=>this.marstek?.isControlReady(),aioEvidenceProvider:()=>{let gateway;try{gateway=this.marstek?.gatewayFeed?.snapshot();}catch{}return {gateway,nowMs:Date.now(),context:{aioEvidence:this.marstekAioEvidence?{...this.marstekAioEvidence,singleAio:this.marstek?.gatewayFeed?.knownCount===1}:null}};},onRefresh:()=>this.publishCombinedBatteryLevel(),canRecover:()=>this.marstekAioSession.canRecover(),onInvalidate:(options={})=>{if(this.marstek?.controlSession) void this.marstek.controlSession.revoke();if(options.preserveNative)void this.marstekAioSession.holdForTelemetry().catch(error=>this.marstekAioSession.onFault(error));else void this.marstekAioSession.revoke().catch(error=>this.marstekAioSession.onFault(error));}});
+    this.sitePreview = new (require('./lib/marstek/site-homebridge').SiteHomebridge)(this.log, api, {...this.config,marstekTimedApi:venusTransport==='local-api'}, {exportConfirmed:intent=>this.marstekAioSession.exportConfirmed(intent),canControl:()=>this.marstek?.isControlReady(),aioEvidenceProvider:()=>{let gateway;try{gateway=this.marstek?.gatewayFeed?.snapshot();}catch{}return {gateway,nowMs:Date.now(),context:{aioEvidence:this.marstekAioEvidence?{...this.marstekAioEvidence,singleAio:this.marstek?.gatewayFeed?.knownCount===1}:null}};},onRefresh:()=>{this.publishCombinedBatteryLevel();this.refreshTimedSiteTiles();},canRecover:()=>this.marstekAioSession.canRecover(),onInvalidate:(options={})=>{if(this.marstek?.controlSession) void this.marstek.controlSession.revoke();if(options.preserveNative)void this.marstekAioSession.holdForTelemetry().catch(error=>this.marstekAioSession.onFault(error));else void this.marstekAioSession.revoke().catch(error=>this.marstekAioSession.onFault(error));}});
     this.marstek = new MarstekHomebridge(this.log, api, this.config, { venusTransport,isPlanValid:plan=>plan?.authorityGeneration===this.sitePreview.authority?.state.generation&&!this.sitePreview.authority?.state.hold, contextProvider: nowMs => this.marstekPolicyContext(nowMs), onControlFault:async reason=>{if(this.sitePreview.authority){this.sitePreview.authority.hold(reason);this.sitePreview.state.cancel();this.sitePreview.refresh();}await this.marstekAioSession.revoke();},onCommissioned:success=>{if(success&&this.sitePreview.authority?.state.hold==='commissioning'){this.sitePreview.authority.begin('commissioning-complete',Date.now());this.sitePreview.authority.finish();}},onCommissioning:async()=>{if(this.sitePreview.authority){this.sitePreview.authority.hold('commissioning');this.sitePreview.state.cancel();this.sitePreview.refresh();}await this.marstekAioSession.revoke();},onObservation:sample=>this.sitePreview.observe(sample),onUnavailable:()=>{this.sitePreview.resetContinuity();if(this.sitePreview.state?.intent){this.sitePreview.pauseIntent('telemetry-unavailable');return this.marstekAioSession.holdForTelemetry();}return this.marstekAioSession.revoke();}, onSample: async sample => {const plan=this.sitePreview.sample(sample);if(plan){this.marstekAioSession.qualified=this.marstek.isControlReady();const generation=this.sitePreview.authority.state.generation;void this.marstekAioSession.apply(plan,sample,this.sitePreview.state?.intent).catch(error=>{if(generation!==this.sitePreview.authority.state.generation)return;this.log.error('[Marstek] AIO action failed: %s',error.message);this.sitePreview.authority.hold(error.code==='AIO_STOP_UNCONFIRMED'?'aio-stop-unconfirmed':'aio-control-fault');this.sitePreview.state.cancel();this.sitePreview.refresh();void this.marstek.controlSession?.revoke();});if(generation!==this.sitePreview.authority.state.generation)return {...plan,venusW:0,leaseUntilMs:0};return {...plan,venusW:this.sitePreview.state.intent?.mode==='export'&&plan.aioW>0&&!this.marstekAioSession.exportConfirmed(this.sitePreview.state.intent)?0:plan.venusW,authorityGeneration:generation};}return plan;} });
     api.on('shutdown', () => {this.marstek.stop();this.sitePreview.stop();void this.marstekAioSession.revoke().catch(error=>this.marstekAioSession.onFault(error));});
 
@@ -1693,10 +1693,58 @@ class GivHomeModbusPlatform {
 
 
 
+  usesTimedSiteControl(tile) {
+    return Boolean(this.config.marstekIntegrationEnabled && this.config.marstekSitePreviewEnabled &&
+      (tile.family === 'charge' || tile.family === 'export'));
+  }
+
+  refreshTimedSiteTiles() {
+    for (const tile of COMMAND_TILES) {
+      if (!this.usesTimedSiteControl(tile) || !this.applianceCommandServices.has(tile.kind)) continue;
+      const active = this.sitePreview.timedTileActive(tile.kind);
+      if ((this.applianceCommandTruthCache.get(tile.kind) === true) !== active) {
+        this.setApplianceCommandState(tile.kind, active);
+      }
+    }
+  }
+
+  handleTimedSiteSwitch(tile, value) {
+    const site = this.sitePreview;
+    if (!value) {
+      if (site.state?.intent?.tileKind === tile.kind) site.endTimed('manual-cancel');
+      return;
+    }
+    const now = Date.now();
+    if (site.state?.intent?.tileKind === tile.kind && site.state.intent.deadlineMs > now) return;
+    const context = this.marstekPolicyContext(now);
+    if (context.externalOwner || context.automationHold || context.emergencyStop ||
+        ['charge', 'export', 'pause'].some(family => this.currentControlOwner(family)) ||
+        context.iogEnabled && (!require('./lib/marstek/priority-policy').iogCurrent(context, now) || context.iogActive)) {
+      throw new Error('Timed site control is blocked by existing battery control');
+    }
+    const exporting = tile.family === 'export';
+    const power = exporting ? this.buildExportPowerDecision(tile) : null;
+    site.startTimed(tile, {
+      target: exporting ? 0 : validPercentOrDefault(this.configuredChargeTarget, 100),
+      aioFloor: exporting ? validPercentOrDefault(this.applianceControl.manualExportTargetSoc, 30) : undefined,
+      aioLimitW: power ? power.requestedKw * 1000 : undefined
+    });
+  }
+
   async handleApplianceCommandSet(kind, value) {
     if (kind === COMMAND_KINDS.EVENING_EXCESS_EXPORT) return;
     const tile = getCommandTile(kind);
     if (!tile) return;
+    if (this.usesTimedSiteControl(tile)) {
+      try {
+        if (value && !(tile.family === 'charge' ? this.applianceControl.features.chargeTiles : this.applianceControl.features.exportTiles)) return;
+        this.handleTimedSiteSwitch(tile, value);
+      } catch (error) {
+        this.log.warn('GivHome %s could not start: %s', tile.displayName, error.message);
+        throw new this.api.hap.HapStatusError(this.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+      }
+      return;
+    }
     if (!value) {
       const owner = this.currentControlOwner(tile.family);
       const pauseMatch = tile.family === 'pause' && owner?.expected?.[318] === tile.pauseValue;
@@ -2280,6 +2328,10 @@ class GivHomeModbusPlatform {
       if (previousManual !== manualValue) changed.push(`Manual_Charge:${previousManual ? 'on' : 'off'}->${manualValue ? 'on' : 'off'}`);
 
       for (const tile of COMMAND_TILES) {
+        if (this.usesTimedSiteControl(tile)) {
+          publish(tile.kind, this.sitePreview.timedTileActive(tile.kind));
+          continue;
+        }
         let value = false;
         if (tile.family === 'charge') {
           const truth = this.slotTruthFromPrestate(snapshot.charge, 'HR94', 'HR95', 'HR96', now);
@@ -2344,6 +2396,7 @@ class GivHomeModbusPlatform {
     if (kind === COMMAND_KINDS.OCTOPUS_AGILE_OUTGOING_EXPORT) return this.getOctopusAgileOutgoingTruthState();
     const tile = getCommandTile(kind);
     if (!tile) return false;
+    if (this.usesTimedSiteControl(tile)) return this.sitePreview.timedTileActive(kind);
     try {
       const snapshot = await this.readCommandTruthSnapshot(`${kind}-onget`);
       let value = false;
