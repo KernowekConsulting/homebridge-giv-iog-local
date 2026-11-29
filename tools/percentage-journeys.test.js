@@ -63,3 +63,47 @@ test('percentage tiles re-register after disable and re-enable in the same insta
  assert.deepEqual(registered.slice(3).map(a=>a.UUID),ids);
  assert.equal(ui.cached.size,3);
 });
+
+test('accepted percentage export stays On before physical confirmation and through recovery',async t=>{
+ const {ui}=setup(t);ui.exportConfirmed=()=>false;
+ await ui.tiles.export.on.handleSetRequest(true);
+ ui.refresh();
+ assert.equal(await ui.tiles.export.on.handleGetRequest(),true);
+ assert.equal(ui.tiles.export.on.value,true);
+ ui.pauseIntent('telemetry-stale');ui.refresh();
+ assert(ui.pending);assert.equal(await ui.tiles.export.on.handleGetRequest(),true);
+ await ui.tiles.export.on.handleSetRequest(false);
+ assert.equal(await ui.tiles.export.on.handleGetRequest(),false);
+});
+test('repeated On does not replace an accepted export generation or deadline',async t=>{
+ const {ui}=setup(t);await ui.tiles.export.on.handleSetRequest(true);
+ const intent=ui.state.intent,token=ui.token;
+ await ui.tiles.export.on.handleSetRequest(true);
+ assert.equal(ui.state.intent,intent);assert.equal(ui.token,token);
+ ui.pauseIntent('telemetry-stale');const pending=ui.pending;
+ await ui.tiles.export.on.handleSetRequest(true);
+ assert.equal(ui.pending,pending);assert.equal(ui.token,token);
+});
+test('terminal hold is Off while an export request awaits fault cleanup',async t=>{
+ const {ui}=setup(t);await ui.tiles.export.on.handleSetRequest(true);
+ ui.authority.hold('aio-control-fault');ui.refresh();
+ assert.equal(await ui.tiles.export.on.handleGetRequest(),false);
+});
+
+test('percentage export acknowledges promptly and emits no false Off while starting or retargeting',async t=>{
+ const {ui}=setup(t);ui.exportConfirmed=()=>false;
+ const changes=[];ui.tiles.export.on.on('change',e=>changes.push(e.newValue));
+ const before=performance.now();await ui.tiles.export.on.handleSetRequest(true);
+ assert(performance.now()-before<100,'HomeKit acknowledgement must not wait for inverter I/O');
+ await ui.tiles.export.level.handleSetRequest(35);ui.refresh();
+ assert.equal(ui.state.intent.target,35);assert.equal(ui.tiles.export.on.value,true);
+ assert(changes.every(v=>v===true),'Accepted export must not publish a contradictory Off');
+});
+test('percentage export completion and recovery expiry turn the accepted request Off',async t=>{
+ const {ui,sample}=setup(t);ui.exportConfirmed=()=>false;
+ await ui.tiles.export.level.handleSetRequest(55);await ui.tiles.export.on.handleSetRequest(true);
+ ui.sample(sample());assert.equal(await ui.tiles.export.on.handleGetRequest(),false);
+ await ui.tiles.export.level.handleSetRequest(35);await ui.tiles.export.on.handleSetRequest(true);
+ ui.pauseIntent('telemetry-stale');ui.expirePending(ui.pending.until);ui.refresh();
+ assert.equal(ui.state.intent,null);assert.equal(await ui.tiles.export.on.handleGetRequest(),false);
+});

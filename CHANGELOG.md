@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.2.3
+
+- Fix optional timed and percentage controls failing to return when re-enabled.
+- Improve Gateway connection handling and recovery for parallel AIO and Marstek installations.
+- Coordinate timed charging and export across the AIO and Venus.
+- Increase Venus household support when its battery percentage is higher.
+- Improve percentage-control acknowledgement and keep accepted requests visibly On during recovery.
+- Improve export recovery logging.
+
+With thanks to [mimikm](https://github.com/mimikm/GivEnergy-Gateway-Modbus-Coms-) and [dewet22](https://github.com/dewet22/givenergy-modbus) for their open-source work.
+
 ## 4.2.3-beta.8
 
 - Coordinate timed Charge and Export for 30, 60, 90 and 120 minutes on Marstek sites.

@@ -1,18 +1,18 @@
 {
-  "version": "4.2.3-beta.8",
-  "status": "beta-simulation",
-  "runtimeSha256": "31e18c4900ed4dbdea4ab94efd58a29690a8cd30ceebec7ae2b6cbf362b42919",
+  "version": "4.2.3",
+  "status": "release-validated",
+  "runtimeSha256": "42bb81a998b6eba1a2a3f82e45cc90ef58a9c3633d149e8700aa63dabb6a9c10",
   "minimumPi": null,
   "busierPi": null,
-  "evidence": "docs/maintainer/VALIDATION_4.2.3_BETA8.md",
-  "betaPublication": {
-    "version": "4.2.3-beta.8",
-    "authorizedBy": "project owner",
-    "authorizedOn": "2026-11-29",
-    "channel": "beta",
-    "condition": "release-workflow-passes",
-    "commissioningRequired": true,
-    "physicalValidationClaimed": false,
-    "resourceBudgetsClaimed": false
+  "networkIsolationPassed": true,
+  "faultAndRetentionPassed": true,
+  "evidence": "docs/maintainer/VALIDATION_4.2.3.md",
+  "stableReadiness": {
+    "version": "4.2.3",
+    "authorisedBy": "project owner",
+    "authorisedOn": "2026-11-29",
+    "channel": "stable",
+    "resourceBudgetsClaimed": false,
+    "commissioningRequired": true
   }
 }
