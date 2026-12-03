@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.4-beta.1
+
+- Add bounded Marstek household support during observed high-power All-in-One export started outside GivHome.
+
 ## 4.2.3
 
 - Fix optional timed and percentage controls failing to return when re-enabled.

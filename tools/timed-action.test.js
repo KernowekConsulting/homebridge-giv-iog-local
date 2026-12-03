@@ -22,3 +22,33 @@ test('failed timed action records acknowledgement and the measured zero without 
  });
  assert.equal(action.active,null);
 });
+
+test('observed export dispatch expires with its evidence and yields to a new owner', async () => {
+ const now = 100000;
+ let watts = 0;
+ let context = {localApiTimed:true, observeUnownedExport:true};
+ const writes = [];
+ const client = {
+  async setTimedPower(power, options) {
+   watts = power;
+   writes.push({power, end:options.endAtMs});
+   return {result:{set_result:true}};
+  },
+  async getMode() {return {result:{mode:'Passive', ongrid_power:watts}};},
+  close(){}
+ };
+ const session = new LocalApiControlSession({maxDischargeW:800}, {
+  qualified:true, client, now:()=>now, currentContext:()=>context
+ });
+ const sample = {gateway:{observedAtMs:now}, venus:{observedAtMs:now,deviceMode:'Passive'}, context};
+ const plan = {controlKind:'assistance', evidenceKind:'observed-export', venusW:730,
+  aioW:0, availableKwh:2, leaseUntilMs:now+27000};
+ try {
+  await session.apply(plan,sample);
+  assert.deepEqual(writes,[{power:700,end:now+27000}]);
+  context = {...context, observeUnownedExport:false};
+  await session.apply(plan,sample);
+  assert.equal(watts,0);
+  assert.equal(writes.length,2);
+ } finally {await session.close();}
+});

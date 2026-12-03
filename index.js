@@ -140,8 +140,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.3',
-      stage: 'GivHome 4.2.3'
+      version: '4.2.4-beta.1',
+      stage: 'GivHome 4.2.4-beta.1'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -464,7 +464,7 @@ class GivHomeModbusPlatform {
     const night = clockWindow(nowMs, this.applianceControl.cheapStart, this.applianceControl.cheapEnd, Intl.DateTimeFormat().resolvedOptions().timeZone);
     const cheap = this.currentCheapStateForStatusTiles(now);
     const iogEvidence=require('./lib/marstek/iog-evidence').evidence(this.octopusState,{nowMs,protectedEndAtMs:cheap.protectedEnd?.getTime(),active:Boolean(cheap.smartActive||cheap.graceActive),pollSeconds:this.applianceControl.octopusPollSeconds});
-    return { givBusy:this.marstekTransportBusy(nowMs),priorityControlEnabled:this.config.marstekIntegrationEnabled === true,aioEvidence:this.marstekAioEvidence?{...this.marstekAioEvidence,singleAio:this.marstek?.gatewayFeed?.knownCount===1}:null,ecoEnabled:this.config.marstekIntegrationEnabled === true,exportActive:Boolean(plannedExport),exportSource:exportOwner?.phase==='active'?exportOwner.source:null,exportOccurrence:exportOwner?.phase==='active'?exportOwner.id:null,exportExpectedKwh:exportPlan?.expectedKwh??exportOwner?.snapshot?.expectedGridKwh,exportExpectedBatteryKwh:exportPlan?.expectedBatteryKwh,exportPricePence:exportPlan?.pricePence,cooperativeCharge,externalOwner:Boolean((exportOwner&&!plannedExport&&!ownSiteExport)||(chargeOwner&&!cooperativeCharge&&!ownSiteCharge)),overnightEnabled: this.config.marstekOvernightEnabled !== false && this.config.enableCheapOvernightCharging !== false,
+    return { givBusy:this.marstekTransportBusy(nowMs),priorityControlEnabled:this.config.marstekIntegrationEnabled === true,aioEvidence:this.marstekAioEvidence?{...this.marstekAioEvidence,singleAio:this.marstek?.gatewayFeed?.knownCount===1}:null,ecoEnabled:this.config.marstekIntegrationEnabled === true,exportActive:Boolean(plannedExport),observeUnownedExport:!exportOwner&&!chargeOwner&&!this.currentControlOwner?.('pause'),exportSource:exportOwner?.phase==='active'?exportOwner.source:null,exportOccurrence:exportOwner?.phase==='active'?exportOwner.id:null,exportExpectedKwh:exportPlan?.expectedKwh??exportOwner?.snapshot?.expectedGridKwh,exportExpectedBatteryKwh:exportPlan?.expectedBatteryKwh,exportPricePence:exportPlan?.pricePence,cooperativeCharge,externalOwner:Boolean((exportOwner&&!plannedExport&&!ownSiteExport)||(chargeOwner&&!cooperativeCharge&&!ownSiteCharge)),overnightEnabled: this.config.marstekOvernightEnabled !== false && this.config.enableCheapOvernightCharging !== false,
       nightActive: night.active, nightSuppressed: this.occurrenceStopped('Cheap Overnight', now, new Date(night.endAtMs || nowMs)), nightEndAtMs: night.endAtMs, occurrenceId: night.occurrenceId,
       nightTargetSoc: this.effectiveOvernightTarget(cheap, now),
       iogEnabled: this.applianceControl.features.homeBatteryProtectionDuringSmartSlots,

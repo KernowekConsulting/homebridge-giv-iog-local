@@ -1,5 +1,3 @@
-# GivHome 4.2.3
+# GivHome 4.2.4-beta.1
 
-Optional controls now return to Apple Home when re-enabled in GivHome settings, including the 30-, 60-, 90- and 120-minute Charge and Export tiles and Charge To % and Export To %.
-
-For parallel All-in-One and Marstek installations, Gateway communication is steadier. Marstek Venus also gains improved battery balancing, coordinated timed controls and clearer percentage-control behaviour.
+Marstek Venus can help cover household demand during an export started outside GivHome when fresh Gateway readings show the All-in-One exporting near full power. Assistance respects the configured export ceiling, power limit and battery reserve.

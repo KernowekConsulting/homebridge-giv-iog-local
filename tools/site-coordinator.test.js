@@ -96,3 +96,54 @@ test('timed charge applies the configured ceiling to each battery and shares imp
  plan=planner.step(s);
  assert.equal(plan.complete,true);
 });
+
+function observedExportSample() {
+ const s = sample();
+ s.intent = null;
+ s.gateway.units[0].socPercent = 43;
+ s.context = {ecoEnabled:true, localApiTimed:true, observeUnownedExport:true};
+ Object.assign(s.gateway, {meterObservedAtMs:9900, topologyObservedAtMs:9800,
+  aioPowerSource:'IR1702', siteMeterSource:'gateway', aioDischargeW:5921,
+  gridExportW:4991, householdLoadW:930, solarW:0});
+ Object.assign(s.venus, {socPercent:66, identityQualified:true, deviceMode:'Passive'});
+ return s;
+}
+
+test('observed AIO export from the field offers Venus headroom without taking over the inverter', () => {
+ const p = new SiteCoordinator({venusOutputW:2500,higherDischargeLimitConfirmed:true});
+ const s = observedExportSample();
+ const plan = p.step(s);
+ assert.equal(plan.reason,'observed-export-house-support');
+ assert.equal(plan.aioW,0);
+ assert.equal(plan.venusW,730);
+ assert.equal(plan.leaseUntilMs,39800);
+ // Previously delivered Venus power is replaced, not added to the new allowance.
+ s.gateway.gridExportW += 650;
+ s.venus.acDischargeW = 650;
+ assert.equal(p.step(s).venusW,730);
+ // A load drop or PV increase can consume the headroom.
+ s.gateway.gridExportW = 5990;
+ s.gateway.householdLoadW = 30;
+ assert.equal(p.step(s).venusW,0);
+});
+
+test('unowned export assistance respects reserves, qualified power and evidence', () => {
+ const p = new SiteCoordinator({venusOutputW:500});
+ const plan = s => p.step(s);
+ assert.equal(plan(observedExportSample()).venusW,500);
+ for (const change of [
+  s => {s.venus.socPercent=20;},
+  s => {s.gateway.solarW=930;},
+  s => {s.gateway.topologyObservedAtMs=1000;},
+  s => {s.gateway.meterObservedAtMs=4000;},
+  s => {s.gateway.siteMeterSource='aio';},
+  s => {s.gateway.aioDischargeW=100;},
+  s => {s.context.observeUnownedExport=false;},
+  s => {s.context.emergencyStop=true;},
+  s => {s.context.iogEnabled=true;},
+ ]) {
+  const s = observedExportSample();
+  change(s);
+  assert.equal(plan(s).venusW,0);
+ }
+});
