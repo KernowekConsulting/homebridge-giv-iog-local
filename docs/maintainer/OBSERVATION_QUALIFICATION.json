@@ -1,11 +1,11 @@
 {
-  "version": "4.2.4-beta.1",
+  "version": "4.2.4-beta.2",
   "status": "simulation-validated",
-  "runtimeSha256": "6524b66a3f556828f07ab41ab5238c9b2883cd16b1c6632894e086da977c6521",
-  "evidence": "docs/maintainer/VALIDATION_4.2.4_BETA1.md",
+  "runtimeSha256": "d73395760bbe89a6762aea69295b5525a5f0ff39d504ab91b56f7317e1ceaae2",
+  "evidence": "docs/maintainer/VALIDATION_4.2.4_BETA2.md",
   "betaPublication": {
-    "version": "4.2.4-beta.1",
-    "scope": "observed-export-support",
+    "version": "4.2.4-beta.2",
+    "scope": "venus-recovery-and-spill",
     "authorizedBy": "project owner",
     "channel": "beta",
     "commissioningRequired": true,

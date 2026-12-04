@@ -167,3 +167,18 @@ test('fuller Venus carries steady demand up to the catch-up and device ceilings'
  assert.equal(plan(1123,2500).catchingUp,false);
  assert(Math.abs(plan(1123,2500).targetW-309)<2);
 });
+
+test('Eco sheds measured spill on the next fresh Gateway pair and preserves stale/fallback handling', () => {
+ for (const evidence of ['fresh', 'stale', 'aio']) {
+  const s=sample(29,71), p=new SiteCoordinator({venusOutputW:2500,higherDischargeLimitConfirmed:true});
+  Object.assign(s.gateway,{siteMeterSource:'gateway',meterObservedAtMs:s.nowMs,aioDischargeW:550,gridExportW:0});
+  Object.assign(s.venus,{deviceMode:'Passive',acDischargeW:1500});
+  assert.equal(p.step(s).venusW,1800);
+  s.nowMs+=8000;
+  Object.assign(s.gateway,{observedAtMs:s.nowMs,meterObservedAtMs:s.nowMs-(evidence==='stale'?4000:0),aioDischargeW:550,gridExportW:600,siteMeterSource:evidence==='aio'?'aio':'gateway'});
+  s.venus.observedAtMs=s.nowMs;
+  const plan=p.step(s);
+  assert.equal(plan.ecoSpillLimitW,evidence==='fresh'?850:undefined);
+  assert.equal(plan.venusW,evidence==='fresh'?850:1400);
+ }
+});

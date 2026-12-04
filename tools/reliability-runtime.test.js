@@ -45,3 +45,33 @@ test('failed Marstek activation cleanup stops its own late enable instead of ret
 test('uncertain Marstek enable is explicitly neutralised even when the first cleanup read still says disabled',async t=>{const f=await interruptedMarstekExport(t,{lateEnable:false});await f.p.cleanupOwnedControl('export','failed activation',f.p.currentControlOwner('export').id);assert(f.writes.some(w=>w[0]===59&&w[1]===0),'A prior uncertain enable must receive an explicit owned stop');});
 test('failed activation cleanup still preserves an actually changed external export window',async t=>{const f=await interruptedMarstekExport(t,{foreignChange:true});const r=await f.p.cleanupOwnedControl('export','failed activation',f.p.currentControlOwner('export').id);assert(r.superseded);assert.equal(f.registers[291],900);assert.equal(f.registers[59],1);assert.equal(f.writes.length,0);});
 test('a revoked session cannot replay an unstarted proposal from before the stop',async()=>{const {LatestControl}=load('lib/marstek/latest-control');let release;const gate=new Promise(r=>release=r),seen=[],session={generation:0,async apply(p){seen.push(p.n);await gate;return {};}};const d=new LatestControl(session);const job=d.submit({n:1},{});await new Promise(r=>setImmediate(r));d.submit({n:2},{});session.generation++;release();await job;assert.deepEqual(seen,[1]);});
+
+test('qualified fresh Passive zero clears an uncertain stop before planning, with no extra hardware traffic', async () => {
+ const f=runtime();
+ try {
+  Object.assign(f.session,{uncertain:true,activeAttempt:true,command:500,status:'stop-unconfirmed',stopUnconfirmedAt:f.now()});
+  const sample=f.sample();
+  Object.assign(sample.venus,{identityQualified:true});
+  for (const bad of [
+   {observedAtMs:f.now()-1},
+   {identityQualified:false},
+   {deviceMode:'Manual'},
+   {acDischargeW:200},
+  ]) {
+   await f.session.observeRecovery({...sample.venus,...bad});
+   assert.equal(f.session.uncertain,true);
+  }
+  f.session.externalHeld=true;
+  await f.session.observeRecovery(sample.venus);
+  assert.equal(f.session.uncertain,true);
+  f.session.externalHeld=false;
+  await f.session.observeRecovery(sample.venus);
+  assert.equal(f.session.uncertain,false);
+  assert.equal(f.writes.length,0);
+  const plan=f.guard.apply(f.planner.step(sample),sample);
+  await f.session.apply(plan,sample);
+  assert(f.output()>0);
+ } finally {
+  await f.session.close();
+ }
+});

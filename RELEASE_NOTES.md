@@ -1,3 +1,3 @@
-# GivHome 4.2.4-beta.1
+# GivHome 4.2.4-beta.2
 
-Marstek Venus can help cover household demand during an export started outside GivHome when fresh Gateway readings show the All-in-One exporting near full power. Assistance respects the configured export ceiling, power limit and battery reserve.
+Venus adjusts faster when household demand drops and resumes household support after a verified stop. During a confirmed external AIO export, Venus can cover more of the home’s demand while GivHome plans within the configured grid export limit. The Flight Log captures the readings and command outcomes behind those decisions.

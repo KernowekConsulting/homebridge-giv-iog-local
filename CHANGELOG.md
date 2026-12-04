@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.2.4-beta.2
+
+- Let fresh, qualified Venus zero-power evidence clear an uncertain stop before Eco recovery.
+- Reduce Venus output promptly when fresh Gateway readings show surplus in Eco.
+- Use the configured grid export ceiling for observed AIO export assistance, retaining a household buffer.
+- Record paired readings, proposals and command outcomes in the Flight Log.
+
 ## 4.2.4-beta.1
 
 - Add bounded Marstek household support during observed high-power All-in-One export started outside GivHome.

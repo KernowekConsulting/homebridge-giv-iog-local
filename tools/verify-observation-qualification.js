@@ -63,9 +63,9 @@ function publicationDecision({ record, pkg, runtimeSha256, schema, foundation },
     && readiness?.channel === 'stable' && readiness?.resourceBudgetsClaimed === false
     && readiness?.commissioningRequired === true
     && schema?.schema?.properties?.marstekIntegrationEnabled?.default === false && optionalFoundation;
-  const observedExportBeta = allowBeta && pkg.version === '4.2.4-beta.1'
+  const observedExportBeta = allowBeta && ['4.2.4-beta.1','4.2.4-beta.2'].includes(pkg.version)
     && pkg.publishConfig?.tag === 'beta' && record.status === 'simulation-validated'
-    && approval?.version === pkg.version && approval?.scope === 'observed-export-support'
+    && approval?.version === pkg.version && approval?.scope === (pkg.version === '4.2.4-beta.2' ? 'venus-recovery-and-spill' : 'observed-export-support')
     && approval?.authorizedBy === 'project owner' && approval?.channel === 'beta'
     && approval?.physicalValidationClaimed === false && approval?.commissioningRequired === true
     && schema?.schema?.properties?.marstekIntegrationEnabled?.default === false;
@@ -77,7 +77,7 @@ function main() {
   const files = ['index.js', 'config.schema.json', 'package.json',
     ...fs.readdirSync(path.join(root, 'lib')).filter(n => n.endsWith('.js')).map(n => `lib/${n}`),
     ...fs.readdirSync(path.join(root, 'homebridge-ui/public')).filter(n => /\.(?:html|js)$/.test(n)).map(n => `homebridge-ui/public/${n}`)].sort();
-  if(['4.2.4-beta.1','4.2.3','4.2.3-beta.8','4.2.2','4.2.1','4.2.0','4.2.0-beta.1','4.2.0-beta.2','4.2.0-beta.7'].includes(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).version)){const walk=dir=>fs.readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):/\.(js|html)$/.test(e.name)?[dir+'/'+e.name]:[]);files.splice(0,files.length,...new Set(['index.js','config.schema.json','package.json','tools/verify-observation-qualification.js',...walk('lib'),...walk('homebridge-ui')]));files.sort();}
+  if(['4.2.4-beta.1','4.2.4-beta.2','4.2.3','4.2.3-beta.8','4.2.2','4.2.1','4.2.0','4.2.0-beta.1','4.2.0-beta.2','4.2.0-beta.7'].includes(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).version)){const walk=dir=>fs.readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):/\.(js|html)$/.test(e.name)?[dir+'/'+e.name]:[]);files.splice(0,files.length,...new Set(['index.js','config.schema.json','package.json','tools/verify-observation-qualification.js',...walk('lib'),...walk('homebridge-ui')]));files.sort();}
   const digest = crypto.createHash('sha256');
   for (const file of files) { digest.update(file + '\0'); digest.update(fs.readFileSync(path.join(root, file))); }
   const runtimeSha256 = digest.digest('hex');
@@ -92,7 +92,7 @@ function main() {
     console.error(`Runtime SHA-256: ${runtimeSha256}`); process.exitCode = 1; return;
   }
   console.log(decision.hardwareQualified ? 'PASS matched 72-hour Pi qualification record.'
-    : pkg.version === '4.2.4-beta.1' ? 'PASS observed-export beta validation record; physical validation is not claimed.'
+    : ['4.2.4-beta.1','4.2.4-beta.2'].includes(pkg.version) ? 'PASS observed-export beta validation record; physical validation is not claimed.'
     : ['4.1.2', '4.1.3'].includes(pkg.version)
       ? `PASS simulation-validated ${pkg.version} control patch; physical validation and formal resource budgets are not claimed.`
       : ['4.2.0', '4.2.1', '4.2.2', '4.2.3'].includes(pkg.version) ? `PASS owner-authorised ${pkg.version} stable release record; formal paired resource budgets are not claimed.`

@@ -115,12 +115,13 @@ test('observed AIO export from the field offers Venus headroom without taking ov
  const plan = p.step(s);
  assert.equal(plan.reason,'observed-export-house-support');
  assert.equal(plan.aioW,0);
- assert.equal(plan.venusW,730);
+ assert.equal(plan.venusW,880);
  assert.equal(plan.leaseUntilMs,39800);
+ assert.equal(s.gateway.gridExportW + plan.venusW + (6000 - s.gateway.aioDischargeW), 5950);
  // Previously delivered Venus power is replaced, not added to the new allowance.
  s.gateway.gridExportW += 650;
  s.venus.acDischargeW = 650;
- assert.equal(p.step(s).venusW,730);
+ assert.equal(p.step(s).venusW,880);
  // A load drop or PV increase can consume the headroom.
  s.gateway.gridExportW = 5990;
  s.gateway.householdLoadW = 30;
