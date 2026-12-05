@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.2.4-beta.3
+
+- Pace overnight charging independently and catch up through the end of the window.
+- Verify the All-in-One charge rate in watts and restore its previous AC limit after charging.
+
 ## 4.2.4-beta.2
 
 - Let fresh, qualified Venus zero-power evidence clear an uncertain stop before Eco recovery.

@@ -1,3 +1,3 @@
-# GivHome 4.2.4-beta.2
+# GivHome 4.2.4-beta.3
 
-Venus adjusts faster when household demand drops and resumes household support after a verified stop. During a confirmed external AIO export, Venus can cover more of the home’s demand while GivHome plans within the configured grid export limit. The Flight Log captures the readings and command outcomes behind those decisions.
+Battery Care gives your All-in-One and Venus separate overnight charge rates. Each battery can charge gently when there is time and catch up if it falls behind its Night Target.

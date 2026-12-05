@@ -1,11 +1,11 @@
 {
-  "version": "4.2.4-beta.2",
+  "version": "4.2.4-beta.3",
   "status": "simulation-validated",
-  "runtimeSha256": "d73395760bbe89a6762aea69295b5525a5f0ff39d504ab91b56f7317e1ceaae2",
-  "evidence": "docs/maintainer/VALIDATION_4.2.4_BETA2.md",
+  "runtimeSha256": "43492c7ad0f91b85a6c1cbb9516e085fc0dab84b50a4ec994d5174d30a67da76",
+  "evidence": "docs/maintainer/VALIDATION_4.2.4_BETA3.md",
   "betaPublication": {
-    "version": "4.2.4-beta.2",
-    "scope": "venus-recovery-and-spill",
+    "version": "4.2.4-beta.3",
+    "scope": "battery-care-deadline",
     "authorizedBy": "project owner",
     "channel": "beta",
     "commissioningRequired": true,
