@@ -358,7 +358,7 @@ class GivHomeModbusPlatform {
     this.log.warn('GivHome evidence Advanced Modbus unit policy: normalUnitAddress=17 configuredModbusUnitAddress=%s engineeringOverride=%s activeUnitAddress=%s uiExposure=hidden-from-normal-config automaticMutationPath=absent', this.configuredModbusUnitAddress ?? 'unset', this.engineeringModbusUnitOverride ? 'yes' : 'no', this.deviceAddress);
     this.log.warn('GivHome evidence smart-window policy: graceMinutes=%s cheapStart=%s cheapEnd=%s octopusPollSeconds=%s scope=Intelligent-Octopus-Go-dispatch-plus-early-termination-billing-grace gracePolicy=ceil-to-next-half-hour-up-to-configured-cap normalDispatchEndExtended=no dynamicDispatchUpdates=yes batteryCareGracePeriodsExcluded=yes automaticMutationPath=absent', this.applianceControl.graceMinutes, this.applianceControl.cheapStart, this.applianceControl.cheapEnd, this.applianceControl.octopusPollSeconds);
     this.log.warn('GivHome evidence v3.7.5 parity policy: octopusAgileOutgoingAutonomousExport=yes octopusFluxPeakExportPlanner=yes eveningExcessExportConfigSection=yes eveningExcessExportLegacyAliases=yes eveningExcessExportPlannerIdleReasons=yes eveningExcessExportRecoverySharedSnapshot=yes eveningExcessExportRecovery=yes truthBackedCommandSwitches=yes ceAcPersistentChargeSlotMemory=yes ceAcCleanupReconcilesFutureSchedules=yes eveHistoryHardening=yes normalDispatchEndExtended=no automaticMutationPath=absent');
-    this.log.warn('GivHome evidence Battery Care configuration: enabled=%s batteryCapacityKwh=%s maxBatteryChargePowerKw=%s batteryCareMode=%s minimumOvernightMinutes=%s targetSoc=%s route=HR111,HR116,HR94,HR95,HR96 scope=main-overnight-cheap-window-only excludes=short-IOG-dispatches,grace-periods,manual-tiles automaticMutationPath=%s', this.applianceControl.features.batteryCare ? 'yes' : 'no', this.applianceControl.batteryCapacityKwh, this.applianceControl.maxBatteryChargePowerKw, this.applianceControl.batteryCareMode, this.applianceControl.batteryCareMinimumWindowMinutes, this.applianceControl.targetSoc, this.applianceControl.automaticMutationPath);
+    this.log.warn('GivHome evidence Battery Care configuration: enabled=%s batteryCapacityKwh=%s maxBatteryChargePowerKw=%s batteryCareMode=%s minimumOvernightMinutes=%s targetSoc=%s rateRoute=AIO-HR313-other-profiles-HR111 scope=main-overnight-cheap-window-only excludes=short-IOG-dispatches,grace-periods,manual-tiles automaticMutationPath=%s', this.applianceControl.features.batteryCare ? 'yes' : 'no', this.applianceControl.batteryCapacityKwh, this.applianceControl.maxBatteryChargePowerKw, this.applianceControl.batteryCareMode, this.applianceControl.batteryCareMinimumWindowMinutes, this.applianceControl.targetSoc, this.applianceControl.automaticMutationPath);
     this.log.warn('GivHome evidence AC charge target reconciliation: establishedWrites=HR20,HR116 diagnosticOnly=HR242-on-CH-AIO noUnsafeSpeculativeWrites=yes preservesCustomerPrestate=yes logicalSlotMapping=model-aware');
     this.log.warn('GivHome evidence Octopus Agile Export Autopilot configuration: enabled=%s armed=%s stage=%s dryRun=%s slotSearchMode=%s allowedWindow=%s strategy=%s learningMode=%s dailyExportMode=%s region=%s product=%s tariff=%s daysPreset=%s daysToRun=%s minimumPricePence=%s minimumExtraRewardPence=%s energyCostBaselinePence=%s reserveSoc=%s reserveKwh=%s safetyMarginSoc=%s exportPowerKw=%s dailyExportCapKwh=%s automaticMutationPath=%s', this.applianceControl.features.octopusAgileOutgoingExport ? 'yes' : 'no', this.octopusAgileOutgoingExportArmed ? 'yes' : 'no', this.getOctopusAgileOutgoingExecutionStage(), this.applianceControl.octopusAgileOutgoingDryRun ? 'yes' : 'no', this.getOctopusAgileOutgoingSlotSearchMode(), this.formatOctopusAgileOutgoingAllowedWindow(), this.applianceControl.octopusAgileOutgoingStrategy, this.applianceControl.octopusAgileOutgoingLearningMode, this.applianceControl.octopusAgileOutgoingDailyExportMode, this.applianceControl.octopusAgileOutgoingRegionCode, this.applianceControl.octopusAgileOutgoingProductCode, this.getOctopusAgileOutgoingTariffCode(), this.applianceControl.octopusAgileOutgoingRunDaysPreset || 'legacy-list', this.formatOctopusAgileOutgoingDaysToRun(), this.applianceControl.octopusAgileOutgoingMinimumExportPricePence, this.applianceControl.octopusAgileOutgoingMinimumGrossMarginPence, this.applianceControl.octopusAgileOutgoingReferenceImportPence, this.applianceControl.octopusAgileOutgoingReserveSoc, this.applianceControl.octopusAgileOutgoingEveningReserveKwh, this.applianceControl.octopusAgileOutgoingSafetyMarginSoc, this.applianceControl.octopusAgileOutgoingExportPowerKw, this.applianceControl.octopusAgileOutgoingDailyExportCapKwh, this.applianceControl.automaticMutationPath);
     const fluxEligibleMinutes = clockWindowDurationMinutes(this.applianceControl.octopusFluxExportStartTime, this.applianceControl.octopusFluxExportEndTime);
@@ -467,6 +467,9 @@ class GivHomeModbusPlatform {
     return { givBusy:this.marstekTransportBusy(nowMs),priorityControlEnabled:this.config.marstekIntegrationEnabled === true,aioEvidence:this.marstekAioEvidence?{...this.marstekAioEvidence,singleAio:this.marstek?.gatewayFeed?.knownCount===1}:null,ecoEnabled:this.config.marstekIntegrationEnabled === true,exportActive:Boolean(plannedExport),observeUnownedExport:!exportOwner&&!chargeOwner&&!this.currentControlOwner?.('pause'),exportSource:exportOwner?.phase==='active'?exportOwner.source:null,exportOccurrence:exportOwner?.phase==='active'?exportOwner.id:null,exportExpectedKwh:exportPlan?.expectedKwh??exportOwner?.snapshot?.expectedGridKwh,exportExpectedBatteryKwh:exportPlan?.expectedBatteryKwh,exportPricePence:exportPlan?.pricePence,cooperativeCharge,externalOwner:Boolean((exportOwner&&!plannedExport&&!ownSiteExport)||(chargeOwner&&!cooperativeCharge&&!ownSiteCharge)),overnightEnabled: this.config.marstekOvernightEnabled !== false && this.config.enableCheapOvernightCharging !== false,
       nightActive: night.active, nightSuppressed: this.occurrenceStopped('Cheap Overnight', now, new Date(night.endAtMs || nowMs)), nightEndAtMs: night.endAtMs, occurrenceId: night.occurrenceId,
       nightTargetSoc: this.effectiveOvernightTarget(cheap, now),
+      overnightBatteryCare: this.applianceControl.features.batteryCare ? {
+        mode: this.applianceControl.batteryCareMode, minimumMinutes: this.applianceControl.batteryCareMinimumWindowMinutes
+      } : null,
       iogEnabled: this.applianceControl.features.homeBatteryProtectionDuringSmartSlots,
       iogGraceActive: Boolean(cheap.graceActive),
       iogActive: Boolean(cheap.smartActive || cheap.graceActive), iogSuppressed: this.occurrenceStopped('Intelligent Octopus Go Home Battery Protection', now, cheap.protectedEnd), iogMode: this.applianceControl.iogHomeBatteryProtectionMode,
@@ -2673,7 +2676,7 @@ class GivHomeModbusPlatform {
     this.log.warn('GivHome command readback Graceful Continuity: label=%s phase=%s opportunity=%s result=fail error=%s throttled=yes nextLogAfterSeconds=%s', label, event.phase, event.opportunity, event.error || 'unknown', Math.round(this.readbackContinuityLogIntervalMs / 1000));
   }
 
-  async readChargePrestate() {
+  async readChargePrestate(withAcRate = Number.isInteger(this.currentControlOwner('charge')?.before?.[313])) {
     const chargeTargetEnable = await this.readHoldingRegisters(20, 1, 'charge-target-enable');
     const core = await this.readHoldingRegisters(94, 3, 'charge-core');
     const powerTarget = await this.readHoldingRegisters(111, 6, 'charge-power-target');
@@ -2685,7 +2688,8 @@ class GivHomeModbusPlatform {
         this.log.warn('GivHome AC charge target reconciliation: HR242 diagnostic read failed profile=ch-aio error=%s action=continue-established-HR20-HR116-only', err && err.message ? err.message : String(err));
       }
     }
-    return { HR20: chargeTargetEnable[0], HR94: core[0], HR95: core[1], HR96: core[2], HR111: powerTarget[0], HR116: powerTarget[5], HR242: slot1Target };
+    const rate = withAcRate ? { HR313: (await this.readHoldingRegisters(313, 1, 'overnight AC charge rate'))[0] } : {};
+    return { HR20: chargeTargetEnable[0], HR94: core[0], HR95: core[1], HR96: core[2], HR111: powerTarget[0], HR116: powerTarget[5], HR242: slot1Target, ...rate };
   }
 
   async readPausePrestate() {
@@ -2795,10 +2799,13 @@ class GivHomeModbusPlatform {
     const end = options.endDate instanceof Date ? options.endDate : addMinutes(now, minutes);
     const startHmm = dateToHmm(now);
     const endHmm = dateToHmm(end);
-    const original = await this.readChargePrestate();
-    const carePlan = options.batteryCarePlan;
-    const powerPercent = carePlan?.active ? carePlan.chargeRatePercent : validPercentOrDefault(options.powerPercent ?? original.HR111, 100);
     const source = options.label || tileOrPlan.displayName || 'Charge';
+    const carePlan = options.batteryCarePlan;
+    const useAcRate = source === 'Cheap Overnight' && this.isChAioProfile() && carePlan?.active === true;
+    const original = await this.readChargePrestate(useAcRate || undefined);
+    const acRate = useAcRate ? this.overnightAioRate(carePlan, original.HR313) : null;
+    if (useAcRate && !acRate) throw new Error('Battery Care AIO rate preflight did not confirm the AC charge limit');
+    const powerPercent = !useAcRate && carePlan?.active ? carePlan.chargeRatePercent : validPercentOrDefault(options.powerPercent ?? original.HR111, 100);
     const ownerTarget = source === 'Cheap Overnight' ? this.effectiveOvernightTarget()
       : source === 'Intelligent Octopus Go Home Battery Protection' ? this.applianceControl.iogChargeTargetSoc ?? 100
         : this.configuredChargeTarget ?? 100;
@@ -2814,12 +2821,15 @@ class GivHomeModbusPlatform {
       throw new Error('charge start refused: fresh charge settings are incomplete or invalid');
     }
     const action = await this.beginControlAction('charge', original,
-      { HR20: targetPlan.expected.HR20, HR94: startHmm, HR95: endHmm, HR96: 1, HR111: powerPercent, HR116: targetSoc },
+      { HR20: targetPlan.expected.HR20, HR94: startHmm, HR95: endHmm, HR96: 1, HR111: powerPercent, HR116: targetSoc,
+        ...(acRate ? { HR313: acRate.percent } : {}) },
       { source, kind: tileOrPlan.kind, end });
     if (this.isCeAcCoupledProfile()) this.persistCeAcChargeSlotSnapshot(action.snapshot, source);
     this.log.warn('GivHome command charge start executing: label=%s HR111=%s HR20=%s HR116=%s HR242=%s HR94=%s HR95=%s HR96=1 route=core batteryCare=%s targetProfile=%s diagnosticOnly=%s automaticMutationPath=%s', options.label || tileOrPlan.displayName || 'Charge', powerPercent, targetPlan.expected.HR20, targetPlan.expected.HR116, original.HR242 === null ? 'n/a' : original.HR242, startHmm, endHmm, carePlan?.active ? 'yes' : 'no', targetPlan.profile, targetPlan.unsafeSpeculativeWrites.join(',') || 'none', options.automatic ? this.applianceControl.automaticMutationPath : 'homekit-explicit');
     if (original.HR96 === 1) await this.writeDirectRegister(96, 0, 'GivHome command charge prepare owned namespace');
-    await this.writeDirectRegister(111, powerPercent, 'GivHome command charge HR111');
+    if (acRate) {
+      if (original.HR313 !== acRate.percent) await this.writeDirectRegister(313, acRate.percent, 'GivHome Battery Care AC charge limit');
+    } else await this.writeDirectRegister(111, powerPercent, 'GivHome command charge HR111');
     for (const write of targetPlan.establishedWrites) {
       await this.writeDirectRegister(write.register, write.value, `GivHome command charge target ${write.label}`);
     }
@@ -2827,19 +2837,98 @@ class GivHomeModbusPlatform {
     await this.writeDirectRegister(95, endHmm, 'GivHome command charge HR95');
     const pre = await this.readChargePrestate();
     const targetVerification = verifyChargeTargetReconciliation(pre, targetPlan);
-    if (pre.HR94 !== startHmm || pre.HR95 !== endHmm || pre.HR111 !== powerPercent || !targetVerification.ok) throw new Error(`charge pre-enable readback did not match target=${JSON.stringify(targetVerification.mismatches)}`);
+    if (pre.HR94 !== startHmm || pre.HR95 !== endHmm || pre.HR111 !== powerPercent || acRate && pre.HR313 !== acRate.percent || !targetVerification.ok) throw new Error(`charge pre-enable readback did not match target=${JSON.stringify(targetVerification.mismatches)}`);
     if (targetVerification.unsafeSpeculativeWrites.length > 0) {
       this.log.warn('GivHome AC charge target diagnostic: label=%s profile=%s mismatch=%s action=no-unsafe-speculative-write establishedControlsVerified=yes', options.label || tileOrPlan.displayName || 'Charge', targetPlan.profile, targetVerification.unsafeSpeculativeWrites.join(','));
     }
     await this.writeDirectRegister(96, 1, 'GivHome command charge HR96');
     const post = await this.readChargePrestate();
     if (post.HR96 !== 1 || post.HR94 !== startHmm || post.HR95 !== endHmm
-      || post.HR111 !== powerPercent || !verifyChargeTargetReconciliation(post, targetPlan).ok) {
+      || post.HR111 !== powerPercent || acRate && post.HR313 !== acRate.percent || !verifyChargeTargetReconciliation(post, targetPlan).ok) {
       throw new Error('charge enable readback did not confirm the complete charge settings');
     }
     this.log.warn('GivHome command charge start complete: label=%s durationMinutes=%s', options.label || tileOrPlan.displayName || 'Charge', minutes);
     this.finishControlActionStart('charge');
     this.activeChargeTarget = { source, targetSoc, startHmm, endHmm, powerPercent, endAtMs: end.getTime() };
+    if (acRate) this.recordOvernightAioRate(action, acRate);
+  }
+
+  overnightAioRate(carePlan, priorPercent) {
+    const maxW = this.applianceControl.maxBatteryChargePowerKw * 1000;
+    if (!Number.isFinite(maxW) || maxW <= 0 || !Number.isInteger(priorPercent) || priorPercent < 1 || priorPercent > 100) return null;
+    const plan = require('./lib/overnight-charge-rate').deadlineChargeRate({
+      soc: carePlan.targetSoc - carePlan.socGap, target: carePlan.targetSoc,
+      capacityKwh: this.applianceControl.batteryCapacityKwh,
+      nowMs: Date.now(), endAtMs: carePlan.endAtMs, maxW: maxW * priorPercent / 100,
+      mode: this.applianceControl.batteryCareMode, stepW: maxW / 100
+    });
+    if (!plan) return null;
+    const percent = Math.min(priorPercent, Math.max(1, Math.ceil(Math.max(300, plan.powerW) / maxW * 100 - 1e-8)));
+    return { percent, watts: Math.round(maxW * percent / 100), feasible: plan.feasible };
+  }
+
+  recordOvernightAioRate(owner, rate) {
+    this.overnightAioRateState = { id: owner.id, at: Date.now(), percent: rate.percent, watts: rate.watts };
+    this.log.info('GivHome Battery Care AIO requested: HR313=%s requestedW=%s deadlineFeasible=%s verification=pending-measured-power',
+      rate.percent, rate.watts, rate.feasible ? 'yes' : 'no');
+  }
+
+  async reviewOvernightAioRate(owner, carePlan, nowMs, targetSoc) {
+    const evidence = this.marstekAioEvidence;
+    if (owner?.source !== 'Cheap Overnight' || owner.phase !== 'active' || !Number.isInteger(owner.before[313]) ||
+        !Number.isInteger(owner.expected[313]) || !evidence?.identityVerified || !Number.isFinite(evidence.socPercent) || !Number.isFinite(evidence.observedAtMs) ||
+        evidence.observedAtMs > nowMs || nowMs - evidence.observedAtMs >= 30000 || nowMs >= owner.endAtMs) return;
+    if (evidence.socPercent >= targetSoc) return;
+
+    const { rateSample } = require('./lib/overnight-charge-rate');
+    const rate = this.overnightAioRateState?.id === owner.id ? this.overnightAioRateState :
+      { id: owner.id, percent: owner.expected[313], at: nowMs,
+        watts: Math.round(this.applianceControl.maxBatteryChargePowerKw * 10 * owner.expected[313]) };
+    // The direct inverter battery reading is available on AIO-only sites too.
+    // Prefer fresh Gateway AC watts when one AIO is positively identified.
+    let gateway;
+    try { gateway = this.marstek?.gatewayFeed?.snapshot({aioEvidence:{...evidence,singleAio:this.marstek?.gatewayFeed?.knownCount===1}}); } catch {}
+    const useAc = gateway?.onlineCount === 1 && gateway?.aioPowerSource === 'IR1702' &&
+      Number.isFinite(gateway.aioDischargeW) && Number.isFinite(gateway.topologyObservedAtMs) &&
+      nowMs - gateway.topologyObservedAtMs < 6000;
+    const actual = useAc ? { watts: -gateway.aioDischargeW, at: gateway.topologyObservedAtMs, source: 'gateway-ac' } :
+      { watts: Number.isFinite(evidence.acDischargeW) ? -evidence.acDischargeW : null,
+        at: evidence.observedAtMs, source: 'aio-battery' };
+    const previous = rate.readings?.[actual.source];
+    const observed = rateSample(previous, { ...actual, nowMs, appliedAt:rate.at, requestedW:rate.watts });
+    this.overnightAioRateState = { ...rate, readings:{ ...rate.readings, [actual.source]:observed } };
+    if (observed?.count === 2 && observed !== previous) {
+      this.log.info('GivHome Battery Care AIO measured: source=%s requestedW=%s deliveredW=%s result=%s',
+        actual.source, rate.watts, observed.watts, observed.outcome);
+    }
+    if (observed?.outcome === 'above-requested' && observed.count >= 2) {
+      await this.withManualChargeTransportGate('GivHome Battery Care rate mismatch', async () => {
+        if (this.currentControlOwner('charge') !== owner) return;
+        this.rememberStoppedOccurrence(owner.occurrence);
+        await this.cleanupOwnedControl('charge', 'Battery Care measured watts exceeded the requested rate', owner.id);
+      });
+      return;
+    }
+    if (!carePlan?.active || nowMs - rate.at < 300000 || !observed || observed.outcome === 'above-requested') return;
+    const next = this.overnightAioRate({ ...carePlan, socGap: targetSoc - evidence.socPercent }, owner.before[313]);
+    if (!next || Math.abs(next.percent - owner.expected[313]) < 3) return;
+
+    await this.withManualChargeTransportGate('GivHome Battery Care progress adjustment', async () => {
+      const windowStillOwned = () => {
+        const now = new Date(), window = this.currentCheapStateForStatusTiles(now);
+        return this.currentControlOwner('charge') === owner && !this.emergencyHeld() &&
+          this.applianceControl.features.batteryCare && window.fallbackActive && !window.smartActive && !window.graceActive &&
+          window.fallbackWindowEnd?.getTime() === owner.endAtMs &&
+          owner.endAtMs - now >= this.applianceControl.batteryCareMinimumWindowMinutes * 60000 &&
+          this.effectiveOvernightTarget(window, now) === targetSoc && !this.occurrenceStopped('Cheap Overnight', now, window.fallbackWindowEnd);
+      };
+      if (!windowStillOwned() || !this.ownedChargeTargetState(await this.readChargePrestate()) || !windowStillOwned()) return;
+      await this.updateOwnedChargeTarget({ HR313: next.percent });
+      await this.writeDirectRegister(313, next.percent, 'GivHome Battery Care AC rate adjustment');
+      if (!this.ownedChargeTargetState(await this.readChargePrestate())) throw new Error('Battery Care AC rate readback failed; control recovery retained');
+      this.finishControlActionStart('charge');
+      this.recordOvernightAioRate(owner, next);
+    });
   }
 
   async cleanupChargeFromSnapshot(snapshot, reason) {
@@ -3236,15 +3325,24 @@ class GivHomeModbusPlatform {
       }
     }
 
+    if (aio && cheapOvernightOwnsWindow && this.autoChargeLabel === 'Cheap Overnight') {
+      await this.reviewOvernightAioRate(this.currentControlOwner('charge'), batteryCarePlanForEvidence, now.getTime(), overnightTarget);
+    }
+
     // The AIO's native charge slot uses its SOC target to stop charging.
     // Keep the slot armed even when already at target so Eco cannot take over.
     if (overnightTopUpAllowed && (aio || socBelowTarget) && !this.autoChargeActive) {
       const carePlan = getBatteryCarePlan({ model, cheapState, config: { ...this.applianceControl, targetSoc: overnightTarget }, now });
+      // A full AIO still needs the native overnight slot for discharge protection.
+      // Set a low rate for any subsequent one-point top-up in that same window.
+      const holdCare = aio && carePlan.reason === 'soc-at-or-above-target' && Number.isFinite(model.socPercent)
+        ? getBatteryCarePlan({ model: { socPercent: overnightTarget - 1 }, cheapState,
+          config: { ...this.applianceControl, targetSoc: overnightTarget }, now }) : null;
       const cheapMinutes = Math.max(1, Math.ceil((overnightEnd.getTime() - now.getTime()) / 60000));
       this.logCheapOvernightPlan({ active: true, reason: cheapState.smartActive || cheapState.graceActive ? 'user-configured-cheap-overnight-owns-iog-overlap' : 'main-overnight-cheap-window', cheapState, model, minutes: cheapMinutes, carePlan, trigger: 'fallback-cheap-window-supervisor' });
       await this.withManualChargeTransportGate('GivHome Cheap Overnight fallback charge', async () => {
         this.log.warn('GivHome evidence Cheap Overnight command started: source=fallback-cheap-window minutes=%s batteryCare=%s smartActive=%s graceActive=%s iogCommandWritesSuppressed=yes automaticMutationPath=%s', cheapMinutes, carePlan.active ? 'yes' : 'no', cheapState.smartActive ? 'yes' : 'no', cheapState.graceActive ? 'yes' : 'no', this.applianceControl.automaticMutationPath);
-        await this.startTimedChargeCommand({ displayName: 'Cheap Overnight', minutes: cheapMinutes }, { automatic: true, label: 'Cheap Overnight', startDate: now, endDate: overnightEnd, targetSoc: overnightTarget, batteryCarePlan: carePlan });
+        await this.startTimedChargeCommand({ displayName: 'Cheap Overnight', minutes: cheapMinutes }, { automatic: true, label: 'Cheap Overnight', startDate: now, endDate: overnightEnd, targetSoc: overnightTarget, batteryCarePlan: { ...(holdCare || carePlan), endAtMs: overnightEnd.getTime() } });
       });
       this.autoChargeActive = true;
       this.autoChargeLabel = 'Cheap Overnight';
@@ -3409,7 +3507,7 @@ class GivHomeModbusPlatform {
     const estimatedChargeKw = plan && Number.isFinite(plan.estimatedChargeKw) ? plan.estimatedChargeKw.toFixed(2) : 'n/a';
     const energyNeededKwh = plan && Number.isFinite(plan.energyNeededKwh) ? plan.energyNeededKwh.toFixed(2) : 'n/a';
     const socGap = plan && Number.isFinite(plan.socGap) ? plan.socGap : 'n/a';
-    this.log.warn('GivHome evidence Battery Care plan: trigger=%s enabled=%s active=%s reason=%s source=%s fallbackActive=%s smartActive=%s graceActive=%s cheapStart=%s cheapEnd=%s graceMinutes=%s soc=%s targetSoc=%s socGap=%s remainingMinutes=%s batteryCapacityKwh=%s maxBatteryChargePowerKw=%s batteryCareMode=%s minimumOvernightMinutes=%s energyNeededKwh=%s requiredAverageKw=%s calculatedHr111Percent=%s estimatedChargeKw=%s route=HR111,HR116,HR94,HR95,HR96 scope=main-overnight-cheap-window-only excludes=short-IOG-dispatches,grace-periods,manual-tiles automaticMutationPath=%s',
+    this.log.warn('GivHome evidence Battery Care plan: trigger=%s enabled=%s active=%s reason=%s source=%s fallbackActive=%s smartActive=%s graceActive=%s cheapStart=%s cheapEnd=%s graceMinutes=%s soc=%s targetSoc=%s socGap=%s remainingMinutes=%s batteryCapacityKwh=%s maxBatteryChargePowerKw=%s batteryCareMode=%s minimumOvernightMinutes=%s energyNeededKwh=%s requiredAverageKw=%s legacyHr111EstimatePercent=%s legacyEstimatedChargeKw=%s route=profile-dependent scope=main-overnight-cheap-window-only excludes=short-IOG-dispatches,grace-periods,manual-tiles automaticMutationPath=%s',
       trigger || 'unknown',
       this.applianceControl.features.batteryCare ? 'yes' : 'no',
       plan?.active ? 'yes' : 'no',
