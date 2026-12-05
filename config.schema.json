@@ -324,7 +324,7 @@
         "default": 90,
         "minimum": 60,
         "maximum": 360,
-        "description": "Only adjust the overnight charge rate when at least this much time remains in Cheap Overnight."
+        "description": "With at least this much time left, Battery Care can lower the rate. Later, it can raise the rate if needed to reach your target before Cheap Overnight ends."
       },
       "enableEveningExcessExport": {
         "title": "Enable Evening Excess Export",

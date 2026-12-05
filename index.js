@@ -2860,7 +2860,8 @@ class GivHomeModbusPlatform {
       soc: carePlan.targetSoc - carePlan.socGap, target: carePlan.targetSoc,
       capacityKwh: this.applianceControl.batteryCapacityKwh,
       nowMs: Date.now(), endAtMs: carePlan.endAtMs, maxW: maxW * priorPercent / 100,
-      mode: this.applianceControl.batteryCareMode, stepW: maxW / 100
+      mode: this.applianceControl.batteryCareMode, stepW: maxW / 100,
+      catchUp: carePlan.catchUp, deliveryFraction: carePlan.deliveryFraction
     });
     if (!plan) return null;
     const percent = Math.min(priorPercent, Math.max(1, Math.ceil(Math.max(300, plan.powerW) / maxW * 100 - 1e-8)));
@@ -2909,9 +2910,19 @@ class GivHomeModbusPlatform {
       });
       return;
     }
-    if (!carePlan?.active || nowMs - rate.at < 300000 || !observed || observed.outcome === 'above-requested') return;
-    const next = this.overnightAioRate({ ...carePlan, socGap: targetSoc - evidence.socPercent }, owner.before[313]);
-    if (!next || Math.abs(next.percent - owner.expected[313]) < 3) return;
+    const catchUp = owner.endAtMs - nowMs < this.applianceControl.batteryCareMinimumWindowMinutes * 60000;
+    if ((!carePlan?.active && carePlan?.reason !== 'not-enough-time') ||
+        nowMs - rate.at < (catchUp ? 60000 : 300000) || !observed || observed.outcome === 'above-requested') return;
+    const deliveryFraction = observed.outcome === 'below-requested' && observed.count >= 2 && observed.watts > 0
+      ? observed.watts / rate.watts : 1;
+    const next = this.overnightAioRate({ targetSoc, socGap: targetSoc - evidence.socPercent,
+      endAtMs: owner.endAtMs, catchUp, deliveryFraction }, owner.before[313]);
+    if (next && !next.feasible && !rate.deadlineRisk) {
+      this.overnightAioRateState.deadlineRisk = true;
+      this.log.warn('GivHome Battery Care AIO deadline at risk: target=%s%% observed=%s%% maximumW=%s',
+        targetSoc, evidence.socPercent, Math.round(this.applianceControl.maxBatteryChargePowerKw * 10 * owner.before[313]));
+    }
+    if (!next || (catchUp ? next.percent <= owner.expected[313] : Math.abs(next.percent - owner.expected[313]) < 3)) return;
 
     await this.withManualChargeTransportGate('GivHome Battery Care progress adjustment', async () => {
       const windowStillOwned = () => {
@@ -2919,7 +2930,6 @@ class GivHomeModbusPlatform {
         return this.currentControlOwner('charge') === owner && !this.emergencyHeld() &&
           this.applianceControl.features.batteryCare && window.fallbackActive && !window.smartActive && !window.graceActive &&
           window.fallbackWindowEnd?.getTime() === owner.endAtMs &&
-          owner.endAtMs - now >= this.applianceControl.batteryCareMinimumWindowMinutes * 60000 &&
           this.effectiveOvernightTarget(window, now) === targetSoc && !this.occurrenceStopped('Cheap Overnight', now, window.fallbackWindowEnd);
       };
       if (!windowStillOwned() || !this.ownedChargeTargetState(await this.readChargePrestate()) || !windowStillOwned()) return;
@@ -3338,11 +3348,13 @@ class GivHomeModbusPlatform {
       const holdCare = aio && carePlan.reason === 'soc-at-or-above-target' && Number.isFinite(model.socPercent)
         ? getBatteryCarePlan({ model: { socPercent: overnightTarget - 1 }, cheapState,
           config: { ...this.applianceControl, targetSoc: overnightTarget }, now }) : null;
+      const lateCare = aio && carePlan.reason === 'not-enough-time' && Number.isFinite(model.socPercent)
+        ? { active: true, targetSoc: overnightTarget, socGap: Math.max(1, overnightTarget - model.socPercent), catchUp: true } : null;
       const cheapMinutes = Math.max(1, Math.ceil((overnightEnd.getTime() - now.getTime()) / 60000));
       this.logCheapOvernightPlan({ active: true, reason: cheapState.smartActive || cheapState.graceActive ? 'user-configured-cheap-overnight-owns-iog-overlap' : 'main-overnight-cheap-window', cheapState, model, minutes: cheapMinutes, carePlan, trigger: 'fallback-cheap-window-supervisor' });
       await this.withManualChargeTransportGate('GivHome Cheap Overnight fallback charge', async () => {
         this.log.warn('GivHome evidence Cheap Overnight command started: source=fallback-cheap-window minutes=%s batteryCare=%s smartActive=%s graceActive=%s iogCommandWritesSuppressed=yes automaticMutationPath=%s', cheapMinutes, carePlan.active ? 'yes' : 'no', cheapState.smartActive ? 'yes' : 'no', cheapState.graceActive ? 'yes' : 'no', this.applianceControl.automaticMutationPath);
-        await this.startTimedChargeCommand({ displayName: 'Cheap Overnight', minutes: cheapMinutes }, { automatic: true, label: 'Cheap Overnight', startDate: now, endDate: overnightEnd, targetSoc: overnightTarget, batteryCarePlan: { ...(holdCare || carePlan), endAtMs: overnightEnd.getTime() } });
+        await this.startTimedChargeCommand({ displayName: 'Cheap Overnight', minutes: cheapMinutes }, { automatic: true, label: 'Cheap Overnight', startDate: now, endDate: overnightEnd, targetSoc: overnightTarget, batteryCarePlan: { ...(holdCare || lateCare || carePlan), endAtMs: overnightEnd.getTime() } });
       });
       this.autoChargeActive = true;
       this.autoChargeLabel = 'Cheap Overnight';

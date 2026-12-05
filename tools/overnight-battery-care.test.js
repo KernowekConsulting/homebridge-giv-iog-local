@@ -79,7 +79,7 @@ test('AIO progress adjustment uses fresh SOC and retains the original cap for ro
  assert.equal(registers[313],100);
 });
 
-test('Venus budgets measured progress and holds its last setpoint below the minimum time', () => {
+test('Venus budgets measured progress and raises its setpoint below the minimum time if behind', () => {
  const planner=new SiteCoordinator();
  const context={priorityControlEnabled:true,localApiTimed:true,overnightEnabled:true,nightActive:true,nightEndAtMs:+end,nightTargetSoc:100,
   overnightBatteryCare:{mode:'balanced',minimumMinutes:90}};
@@ -88,7 +88,7 @@ test('Venus budgets measured progress and holds its last setpoint below the mini
  assert.equal(step(+start,12).venusW,-1000);
  const behind=step(+start+60*60000,13).venusW;
  assert(behind<-1000);
- assert.equal(step(+end-60*60000,80).venusW,behind);
+ assert(step(+end-60*60000,80).venusW<behind);
  assert.equal(step(+end-59*60000,100).venusW,0);
  const iog=step(+start,12,{iogEnabled:true,iogActive:true,iogFresh:true,iogFetchedAtMs:+start,iogTargetSoc:100,iogEndAtMs:+start+3600000,iogMode:'charge'});
  assert.equal(iog.venusW,-2500);
@@ -118,8 +118,11 @@ for (const target of [90,100]) test(`both batteries meet the ${target}% deadline
  let aioSoc=4, venusSoc=12, aioW=0, peakAio=0, peakVenus=0;
  for (let minute=20;minute<360;minute+=5) {
   const at=+start+minute*60000;
-  if (minute<=270&&aioSoc<target) aioW=deadlineChargeRate({soc:Math.floor(aioSoc),target,capacityKwh:13.5,
-   nowMs:at,endAtMs:+end,maxW:6000,mode:'balanced',stepW:60}).powerW;
+  if(aioSoc<target) {
+   const next=deadlineChargeRate({soc:Math.floor(aioSoc),target,capacityKwh:13.5,
+    nowMs:at,endAtMs:+end,maxW:6000,mode:'balanced',stepW:60,catchUp:minute>270}).powerW;
+   aioW=minute<=270?next:Math.max(aioW,next);
+  }
   const plan=planner.step({nowMs:at,gateway:{observedAtMs:at,onlineCount:1,units:[{socPercent:Math.floor(aioSoc)}],aioDischargeW:-aioW},
    venus:{observedAtMs:at,acDirectionQualified:true,socPercent:Math.floor(venusSoc)},context});
   peakAio=Math.max(peakAio,aioW); peakVenus=Math.max(peakVenus,-plan.venusW);
@@ -141,4 +144,46 @@ test('an AIO already at the overnight target arms protection with a gentle top-u
  assert(registers[313]>0&&registers[313]<=10);
  await p.cleanupOwnedControl('charge','restore');
  assert.equal(registers[313],100);
+});
+
+
+test('AIO raises the owned rate inside the last 90 minutes even when gentle pacing is inactive', async t => {
+ const {p,registers}=fixture(t,{now:start,config:configure,state:{313:100}});
+ await startCare(p);
+ const owner=p.currentControlOwner('charge');
+ t.mock.timers.setTime(+end-45*60000);
+ p.marstekAioEvidence={observedAtMs:Date.now(),socPercent:75,acDischargeW:-2760,identityVerified:true};
+ await p.reviewOvernightAioRate(owner,{active:false,reason:'not-enough-time'},Date.now(),100);
+ assert(registers[313]>46);
+ assert.equal(registers[96],1);
+ await p.cleanupOwnedControl('charge','restore');
+ assert.equal(registers[313],100);
+});
+
+test('when the deadline is physically out of reach, request the available ceiling and report infeasibility', () => {
+ const next=deadlineChargeRate({soc:70,target:100,capacityKwh:13.5,nowMs:+end-15*60000,endAtMs:+end,
+  maxW:6000,mode:'gentle',stepW:60,catchUp:true});
+ assert.equal(next.powerW,6000);
+ assert.equal(next.feasible,false);
+});
+
+test('a late interruption can be recovered on both batteries before 05:30', () => {
+ const planner=new SiteCoordinator();
+ const context={priorityControlEnabled:true,localApiTimed:true,overnightEnabled:true,nightActive:true,
+  nightEndAtMs:+end,nightTargetSoc:100,overnightBatteryCare:{mode:'balanced',minimumMinutes:90}};
+ let aioSoc=75, venusSoc=79, aioW=2760, venusW=1000;
+ const sample=(at,soc)=>({nowMs:at,gateway:{observedAtMs:at,onlineCount:1,units:[{socPercent:aioSoc}],aioDischargeW:-aioW},
+  venus:{observedAtMs:at,acDirectionQualified:true,socPercent:soc,acDischargeW:-venusW},context});
+ planner.step(sample(+start,12));
+ for(let left=45;left>0;left--){
+  const at=+end-left*60000;
+  const rate=deadlineChargeRate({soc:Math.floor(aioSoc),target:100,capacityKwh:13.5,nowMs:at,endAtMs:+end,
+   maxW:6000,mode:'balanced',stepW:60,catchUp:true});
+  aioW=rate?Math.max(aioW,rate.powerW):0;
+  venusW=-planner.step(sample(at,Math.floor(venusSoc))).venusW;
+  aioSoc=Math.min(100,aioSoc+aioW*0.90/600/13.5);
+  venusSoc=Math.min(100,venusSoc+venusW*0.90/600/5.12);
+ }
+ assert.equal(aioSoc,100);
+ assert.equal(venusSoc,100);
 });
