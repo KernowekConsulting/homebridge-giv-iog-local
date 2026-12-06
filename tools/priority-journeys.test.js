@@ -6,12 +6,21 @@ const {ControlSession}=require('../lib/marstek/control-session');
 const {GatewayFeed}=require('../lib/marstek/gateway-feed');
 const {scheduledEvidence}=require('../lib/marstek/priority-policy');
 const settings={aioCapacityKwh:13.5,venusCapacityKwh:5.12,aioReserve:20,venusReserve:20,venusInputW:2500,venusOutputW:2500,higherDischargeLimitConfirmed:true};
-test('early termination just after a half-hour rounds forwards within the cap; normal endings remain exact',()=>{
+test('early termination grace is allowed only between the two gates in each half-hour',()=>{
  const {earlyTerminationGraceEnd,protectedDispatchEnd}=require('../lib/appliance-integrated-control');
- for(const clock of ['07:00:00.001','07:00:10.000','07:30:00.001','07:30:10.000','07:59:59.999']){
-  const now=new Date('2026-11-11T'+clock+'Z'),end=earlyTerminationGraceEnd(now,10);assert(end>now,clock);assert(end-now<=600000);assert.equal(+protectedDispatchEnd(now,30),+now);
+ for (const [clock, eligible] of [
+  ['07:00:30.000',false], ['07:02:59.999',false], ['07:03:00.000',true], ['07:26:59.999',true],
+  ['07:27:00.000',false], ['07:29:59.999',false], ['07:30:00.000',false], ['07:32:59.999',false],
+  ['07:33:00.000',true], ['07:56:59.999',true], ['07:57:00.000',false], ['07:59:59.999',false]
+ ]) {
+  const now=new Date('2026-11-11T'+clock+'Z'),end=earlyTerminationGraceEnd(now,10);
+  assert.equal(end>now,eligible,clock);
+  assert(end-now<=600000);
+  assert.equal(+protectedDispatchEnd(now,30),+now);
  }
- const exact=new Date('2026-11-11T07:30:00.000Z');assert.equal(+earlyTerminationGraceEnd(exact,10),+exact);assert.equal(+earlyTerminationGraceEnd(new Date(+exact+1000),0),+exact+1000);
+ const eligible=new Date('2026-11-11T07:08:00Z');
+ assert.equal(+earlyTerminationGraceEnd(eligible,0),+eligible);
+ assert.equal(earlyTerminationGraceEnd(eligible,30).toISOString(),'2026-11-11T07:30:00.000Z');
 });
 function sample(now=10000){return {nowMs:now,gateway:{unavailable:true},venus:{observedAtMs:now,socPercent:30,acDischargeW:0,acDirectionQualified:true,deviceMode:'Passive'},context:{priorityControlEnabled:true,ecoEnabled:true,overnightEnabled:true,nightActive:true,nightTargetSoc:100,nightEndAtMs:now+21600000,aioEvidence:{observedAtMs:now,identityVerified:true,singleAio:true,socPercent:35,acDischargeW:-2000}}};}
 test('scheduled charging survives missing Gateway without pretending a site meter exists',()=>{
@@ -28,6 +37,19 @@ test('IOG protection overrides manual export and night charge, including pause a
   const p=new SiteCoordinator(settings).step(s);assert(p.venusW<=0);if(mode==='charge')assert.equal(p.chargeTargetSoc,70);else assert.equal(p.venusW,0);
   s.context.iogFresh=false;assert.equal(new SiteCoordinator(settings).step(s).venusW,0);
  }
+});
+test('eligible grace continues Venus charging and yields to independently owned Cheap Overnight',()=>{
+ const s=sample();
+ Object.assign(s.context,{nightActive:false,iogEnabled:true,iogActive:true,iogGraceActive:true,iogMode:'charge',
+  iogFresh:true,iogFetchedAtMs:s.nowMs,iogTargetSoc:70,iogEndAtMs:30000});
+ const grace=new SiteCoordinator(settings).step(s);
+ assert.equal(grace.chargeSource,'iog');
+ assert.equal(grace.venusW,-2500);
+ s.context.nightActive=true;
+ const overnight=new SiteCoordinator(settings).step(s);
+ assert.equal(overnight.chargeSource,'overnight');
+ assert.equal(overnight.chargeTargetSoc,100);
+ assert.equal(overnight.venusW,-2500);
 });
 test('scheduled target and operator holds are enforced independently of combined SOC',()=>{
  const s=sample();s.context.nightTargetSoc=70;s.venus.socPercent=70;s.context.aioEvidence.socPercent=20;

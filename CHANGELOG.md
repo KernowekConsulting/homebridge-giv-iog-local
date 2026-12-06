@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.2.4-beta.4
+
+- End IOG charging on the All-in-One and Venus when Octopus withdraws a slot outside the grace gates. Within the gates, keep the chosen behaviour until grace expires.
+- Allow early-end grace from :03 to :26 and :33 to :56, within the configured limit. Keep normal slot ends exact and preserve Cheap Overnight ownership.
+
 ## 4.2.4-beta.3
 
 - Pace overnight charging independently and catch up through the end of the window.

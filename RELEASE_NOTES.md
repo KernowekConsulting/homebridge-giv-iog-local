@@ -1,3 +1,3 @@
-# GivHome 4.2.4-beta.3
+# GivHome 4.2.4-beta.4
 
-Battery Care gives your All-in-One and Venus separate overnight charge rates. Each battery can charge gently when there is time and catch up if it falls behind its Night Target.
+Intelligent Octopus Go skips grace near half-hour boundaries and keeps a short grace window for timing mismatches elsewhere. Cheap Overnight keeps its own charging plan.

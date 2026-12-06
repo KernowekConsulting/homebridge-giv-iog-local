@@ -1,11 +1,11 @@
 {
-  "version": "4.2.4-beta.3",
+  "version": "4.2.4-beta.4",
   "status": "simulation-validated",
-  "runtimeSha256": "43492c7ad0f91b85a6c1cbb9516e085fc0dab84b50a4ec994d5174d30a67da76",
-  "evidence": "docs/maintainer/VALIDATION_4.2.4_BETA3.md",
+  "runtimeSha256": "43d028024960fc8fcd4a3dcc889f9e44e222b8bb0ab2de87b8705808fbb0b5e3",
+  "evidence": "docs/maintainer/VALIDATION_4.2.4_BETA4.md",
   "betaPublication": {
-    "version": "4.2.4-beta.3",
-    "scope": "battery-care-deadline",
+    "version": "4.2.4-beta.4",
+    "scope": "iog-withdrawal-grace-gates",
     "authorizedBy": "project owner",
     "channel": "beta",
     "commissioningRequired": true,

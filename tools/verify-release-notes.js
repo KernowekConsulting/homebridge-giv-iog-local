@@ -1,9 +1,10 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
-assert.equal(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).version,'4.2.4-beta.3');
+assert.equal(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).version,'4.2.4-beta.4');
 const notes=fs.readFileSync(path.join(root,'RELEASE_NOTES.md'),'utf8');
-assert.match(notes,/^# GivHome 4\.2\.4-beta\.3/);
-assert.match(notes,/Battery Care/);
+assert.match(notes,/^# GivHome 4\.2\.4-beta\.4/);
+assert.match(notes,/Intelligent Octopus Go/);
+assert.match(notes,/Cheap Overnight/);
 assert(fs.existsSync(path.join(root,'docs/MARSTEK_SETUP.md')));
 if (process.argv.includes('--github-body')) process.stdout.write(notes.replace(/^# .*\n\n/, ''));
 else console.log('PASS beta release notes and setup guide');

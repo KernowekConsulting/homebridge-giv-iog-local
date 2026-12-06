@@ -262,7 +262,7 @@
         "default": 30,
         "minimum": 0,
         "maximum": 30,
-        "description": "Continue home-battery protection to the next half-hour boundary, up to this many minutes. Set 0 to finish with the smart slot. This does not extend EV charging or Battery Care."
+        "description": "If Octopus withdraws a slot early, keep your selected battery behaviour until the next half-hour boundary, up to this many minutes. Grace is available from :03 to :26 and :33 to :56. Set 0 to end protection with the slot."
       },
       "enableEvSmartWindowBatteryProtection": {
         "title": "Protect the home battery during smart slots",

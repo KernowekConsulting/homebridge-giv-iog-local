@@ -140,8 +140,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.4-beta.3',
-      stage: 'GivHome 4.2.4-beta.3'
+      version: '4.2.4-beta.4',
+      stage: 'GivHome 4.2.4-beta.4'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -2841,6 +2841,10 @@ class GivHomeModbusPlatform {
     if (targetVerification.unsafeSpeculativeWrites.length > 0) {
       this.log.warn('GivHome AC charge target diagnostic: label=%s profile=%s mismatch=%s action=no-unsafe-speculative-write establishedControlsVerified=yes', options.label || tileOrPlan.displayName || 'Charge', targetPlan.profile, targetVerification.unsafeSpeculativeWrites.join(','));
     }
+    if (options.chargeAuthority && !options.chargeAuthority()) {
+      await this.cleanupOwnedControl('charge', 'IOG dispatch no longer authorises charging', action.id);
+      return false;
+    }
     await this.writeDirectRegister(96, 1, 'GivHome command charge HR96');
     const post = await this.readChargePrestate();
     if (post.HR96 !== 1 || post.HR94 !== startHmm || post.HR95 !== endHmm
@@ -3148,9 +3152,9 @@ class GivHomeModbusPlatform {
     this.octopusState.polling = true;
     try {
       const token = await this.getOctopusToken();
+      const dispatches = await this.getOctopusPlannedDispatches(token);
       const pollNow = new Date();
       const previousState = getMergedCheapState(pollNow, this.octopusState.dispatches, this.applianceControl, this.octopusState);
-      const dispatches = await this.getOctopusPlannedDispatches(token);
       const stateWithoutGrace = getMergedCheapState(pollNow, dispatches, this.applianceControl, {
         ...this.octopusState,
         earlyTerminationGraceUntil: null,
@@ -3158,13 +3162,17 @@ class GivHomeModbusPlatform {
         earlyTerminationDispatchEnd: null
       });
 
-      if (previousState.dispatchActive && !stateWithoutGrace.dispatchActive && previousState.activeDispatchEnd instanceof Date && pollNow < previousState.activeDispatchEnd) {
+      const dispatchWithdrawn = previousState.dispatchActive && !stateWithoutGrace.dispatchActive &&
+        previousState.activeDispatchEnd instanceof Date && pollNow < previousState.activeDispatchEnd;
+      if (dispatchWithdrawn) {
         const graceUntil = earlyTerminationGraceEnd(pollNow, this.applianceControl.graceMinutes);
         if (graceUntil > pollNow) {
           this.octopusState.earlyTerminationGraceUntil = graceUntil;
           this.octopusState.earlyTerminationDispatchStart = previousState.activeDispatchStart || null;
           this.octopusState.earlyTerminationDispatchEnd = previousState.activeDispatchEnd || null;
-          this.log.warn('GivHome evidence Intelligent Octopus Go early-termination grace armed: previousWindow=%s detectedAt=%s graceUntil=%s policy=ceil-to-next-half-hour-up-to-configured-cap normalDispatchEndExtended=no automaticMutationPath=%s', renderSingleDispatchWindowForLog(previousState.activeDispatchStart, previousState.activeDispatchEnd) || 'unknown', dateToDisplayHmm(pollNow), dateToDisplayHmm(graceUntil), this.applianceControl.automaticMutationPath);
+          this.log.warn('GivHome evidence Intelligent Octopus Go early-termination grace armed: previousWindow=%s detectedAt=%s graceUntil=%s policy=half-hour-grace-gates charging=retain-configured-mode normalDispatchEndExtended=no automaticMutationPath=%s', renderSingleDispatchWindowForLog(previousState.activeDispatchStart, previousState.activeDispatchEnd) || 'unknown', dateToDisplayHmm(pollNow), dateToDisplayHmm(graceUntil), this.applianceControl.automaticMutationPath);
+        } else {
+          this.log.warn('GivHome evidence Intelligent Octopus Go dispatch withdrawn: previousWindow=%s detectedAt=%s grace=skipped gate=%s iogChargeAuthority=ended', renderSingleDispatchWindowForLog(previousState.activeDispatchStart, previousState.activeDispatchEnd), dateToDisplayHmm(pollNow), this.applianceControl.graceMinutes > 0 ? 'half-hour-boundary' : 'disabled');
         }
       } else if (stateWithoutGrace.dispatchActive || (this.octopusState.earlyTerminationGraceUntil instanceof Date && pollNow >= this.octopusState.earlyTerminationGraceUntil)) {
         this.octopusState.earlyTerminationGraceUntil = null;
@@ -3175,11 +3183,16 @@ class GivHomeModbusPlatform {
       this.octopusState.dispatches = dispatches;
       this.octopusState.lastPollMs = nowMs;
       this.octopusState.lastPollOk = true;
-      this.octopusState.lastSuccessfulPollMs = nowMs;
+      this.octopusState.lastSuccessfulPollMs = pollNow.getTime();
       this.octopusState.lastError = '';
       const windows = renderDispatchWindowsForLog(dispatches);
       const state = getMergedCheapState(pollNow, dispatches, this.applianceControl, this.octopusState);
-      this.log.warn('GivHome evidence Intelligent Octopus Go poll ok: dispatchCount=%s windows=%s smartActive=%s graceActive=%s protectedUntil=%s nextWindow=%s gracePolicy=early-termination-ceil-to-half-hour normalDispatchEndExtended=no networkCalls=yes automaticMutationPath=%s', dispatches.length, windows || 'none', state.smartActive ? 'yes' : 'no', state.graceActive ? 'yes' : 'no', state.protectedEnd ? dateToDisplayHmm(state.protectedEnd) : 'none', renderSingleDispatchWindowForLog(state.nextDispatchStart, state.nextDispatchEnd) || 'none', this.applianceControl.automaticMutationPath);
+      this.log.warn('GivHome evidence Intelligent Octopus Go poll ok: dispatchCount=%s windows=%s smartActive=%s graceActive=%s protectedUntil=%s nextWindow=%s gracePolicy=half-hour-gates normalDispatchEndExtended=no networkCalls=yes automaticMutationPath=%s', dispatches.length, windows || 'none', state.smartActive ? 'yes' : 'no', state.graceActive ? 'yes' : 'no', state.protectedEnd ? dateToDisplayHmm(state.protectedEnd) : 'none', renderSingleDispatchWindowForLog(state.nextDispatchStart, state.nextDispatchEnd) || 'none', this.applianceControl.automaticMutationPath);
+      if (dispatchWithdrawn) {
+        const reconcile = () => this.applyApplianceAutomation();
+        void Promise.resolve(this.applianceAutomationInFlight).then(reconcile, reconcile)
+          .catch(err => this.log.warn('GivHome IOG withdrawal reconciliation failed safely: %s', err.message));
+      }
     } catch (err) {
       this.octopusState.lastPollMs = nowMs;
       this.octopusState.lastPollOk = false;
@@ -3243,6 +3256,16 @@ class GivHomeModbusPlatform {
   }
 
   async applyApplianceAutomation() {
+    if (this.applianceAutomationInFlight) return;
+    this.applianceAutomationInFlight = this.reconcileApplianceAutomation();
+    try {
+      await this.applianceAutomationInFlight;
+    } finally {
+      this.applianceAutomationInFlight = null;
+    }
+  }
+
+  async reconcileApplianceAutomation() {
     if (this.emergencyHeld()) await this.recoverEmergencyStopIfNeeded();
     if (this.emergencyHeld()) return;
     await this.recoverControlLifecycle();
@@ -3287,7 +3310,9 @@ class GivHomeModbusPlatform {
     // Do not cycle an already enabled slot just to reconstruct in-memory state.
     if (aio && !this.autoChargeActive) {
       const owner = this.currentControlOwner('charge');
-      if (owner?.phase === 'active' && ['Cheap Overnight', 'Intelligent Octopus Go Home Battery Protection'].includes(owner.source)) {
+      if (owner?.phase === 'active' && (owner.source === 'Cheap Overnight' ||
+          (owner.source === 'Intelligent Octopus Go Home Battery Protection' && smartProtectionActive &&
+            !cheapOvernightOwnsWindow))) {
         const observed = await this.readChargePrestate();
         if (!this.ownedChargeTargetState(observed)) {
           this.log.warn('GivHome AIO automatic charge settings differ from the saved owner; discharge protection is unconfirmed');
@@ -3300,13 +3325,27 @@ class GivHomeModbusPlatform {
           endHmm: observed.HR95, powerPercent: observed.HR111, endAtMs: owner.endAtMs };
       }
     }
+    const iogPauseOwner = this.currentControlOwner('pause');
+    if (!this.autoChargeActive && iogPauseOwner?.source === 'Intelligent Octopus Go Home Battery Protection') {
+      this.autoChargeActive = true;
+      this.autoChargeLabel = 'Intelligent Octopus Go Home Battery Protection Pause';
+      this.autoChargeProtectedUntilMs = iogPauseOwner.endAtMs;
+    }
+    const iogChargeOwner = this.currentControlOwner('charge');
+    const ownedIogCharge = iogChargeOwner?.source === 'Intelligent Octopus Go Home Battery Protection';
     let isIogAutoCharge = this.autoChargeActive && this.autoChargeLabel === 'Intelligent Octopus Go Home Battery Protection';
     let isIogAutoPause = this.autoChargeActive && this.autoChargeLabel === 'Intelligent Octopus Go Home Battery Protection Pause';
     const isIogAutoProtection = isIogAutoCharge || isIogAutoPause;
     const batteryDischargeW = Number.isFinite(model.batteryDischargePowerW) ? model.batteryDischargePowerW : 0;
     const evSizedLoadW = Number.isFinite(model.loadPowerW) ? model.loadPowerW : 0;
-    const protectedUntilChanged = Boolean(isIogAutoProtection && iogProtectedEnd && this.autoChargeProtectedUntilMs && iogProtectedEnd.getTime() > this.autoChargeProtectedUntilMs + 60000);
+    const protectedUntilChanged = Boolean(isIogAutoProtection && iogProtectedEnd && this.autoChargeProtectedUntilMs &&
+      (iogProtectedEnd.getTime() > this.autoChargeProtectedUntilMs + 60000 ||
+        (cheapState.graceActive && iogProtectedEnd.getTime() !== this.autoChargeProtectedUntilMs)));
     const repairBecauseDischarging = Boolean(smartProtectionActive && batteryDischargeW >= 250 && evSizedLoadW >= 2000);
+
+    if (ownedIogCharge && !isIogAutoCharge && (!smartProtectionActive || cheapOvernightOwnsWindow)) {
+      await this.cleanupApplianceCommandFamily('charge', 'Intelligent Octopus Go charge authority ended');
+    }
 
     if (this.autoChargeActive) {
       if (isIogAutoProtection) {
@@ -3401,9 +3440,15 @@ class GivHomeModbusPlatform {
       this.logBatteryCarePlan(getBatteryCarePlan({ model, cheapState, config: this.applianceControl, now }), cheapState, model, now, trigger);
       this.log.warn('GivHome evidence Intelligent Octopus Go protection decision: trigger=%s protectionMode=%s smartActive=%s graceActive=%s soc=%s targetSoc=%s batteryDischargeW=%s loadW=%s protectedUntil=%s previousProtectedUntil=%s willQueue=yes reason=continuous-enforcement automaticMutationPath=%s', trigger, protectionModeText, cheapState.smartActive ? 'yes' : 'no', cheapState.graceActive ? 'yes' : 'no', model.socPercent, this.applianceControl.iogChargeTargetSoc ?? 100, batteryDischargeW, evSizedLoadW, iogProtectedEnd ? dateToDisplayHmm(iogProtectedEnd) : 'none', this.autoChargeProtectedUntilMs ? dateToDisplayHmm(new Date(this.autoChargeProtectedUntilMs)) : 'none', this.applianceControl.automaticMutationPath);
       if (protectionMode === 'charge') {
-        await this.withManualChargeTransportGate('GivHome evidence smart-slot home-battery protection charge-mode enforce', async () => {
-          await this.startTimedChargeCommand({ displayName: 'Intelligent Octopus Go Home Battery Protection', minutes }, { automatic: true, label: 'Intelligent Octopus Go Home Battery Protection', startDate: now, endDate: iogProtectedEnd, targetSoc: this.applianceControl.iogChargeTargetSoc ?? 100, powerPercent: 100, batteryCarePlan: carePlan });
+        const chargeAuthority = () => {
+          const current = getMergedCheapState(new Date(), this.octopusState.dispatches, this.applianceControl, this.octopusState);
+          return current.smartActive && current.protectedEnd?.getTime() === iogProtectedEnd.getTime();
+        };
+        const started = await this.withManualChargeTransportGate('GivHome evidence smart-slot home-battery protection charge-mode enforce', async () => {
+          if (!chargeAuthority()) return false;
+          return this.startTimedChargeCommand({ displayName: 'Intelligent Octopus Go Home Battery Protection', minutes }, { automatic: true, label: 'Intelligent Octopus Go Home Battery Protection', startDate: now, endDate: iogProtectedEnd, targetSoc: this.applianceControl.iogChargeTargetSoc ?? 100, powerPercent: 100, batteryCarePlan: carePlan, chargeAuthority });
         });
+        if (started === false) return;
         this.autoChargeLabel = 'Intelligent Octopus Go Home Battery Protection';
       } else {
         const verified = await this.withManualChargeTransportGate('GivHome evidence smart-slot home-battery protection pause-mode enforce', async () => {
