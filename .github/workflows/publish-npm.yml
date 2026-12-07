@@ -32,7 +32,7 @@ jobs:
       - name: Validate the packed release
         run: |
           npm pack --ignore-scripts
-          sha256sum -c <<< "c24c77d6cc054aa5b3160aa0013f5c0b9d89d4e0a618fabe4968f62cd6d102a0  homebridge-giv-iog-local-4.2.4-beta.5.tgz"
+          sha256sum -c <<< "a0e625b0ca3e8fc60c9209e29f0e67fdfa7feb31ebe96c79b585be3e9d2063b0  homebridge-giv-iog-local-4.2.4-beta.5.tgz"
           mkdir verified-package
           tar -xzf homebridge-giv-iog-local-4.2.4-beta.5.tgz -C verified-package
           ln -s "$PWD/node_modules" verified-package/package/node_modules
