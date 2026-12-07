@@ -140,8 +140,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.4-beta.4',
-      stage: 'GivHome 4.2.4-beta.4'
+      version: '4.2.4-beta.5',
+      stage: 'GivHome 4.2.4-beta.5'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -239,6 +239,8 @@ class GivHomeModbusPlatform {
       earlyTerminationDispatchStart: null,
       earlyTerminationDispatchEnd: null
     };
+    this.iogQualificationFile=path.join(this.getStoragePath(), `givhome-iog-qualification-${this.api.hap.uuid.generate(this.chargeTargetIdentity+':'+this.config.octopusAccountNumber+':'+(this.config.iogDeviceId||''))}.json`);
+    try { this.octopusState.qualifiedRecord=JSON.parse(fs.readFileSync(this.iogQualificationFile,'utf8')); } catch {}
     this.applianceAutomationTimer = null;
     this.lastAutomationSignature = '';
     this.autoChargeActive = false;
@@ -354,9 +356,9 @@ class GivHomeModbusPlatform {
     } else {
       this.log.warn('Manual Charge command accessory dual gate satisfied: HomeKit Set handler will bind for explicit user-triggered Manual Charge start/cancel only. automaticMutationPath=absent');
     }
-    this.log.warn('GivHome evidence Intelligent Octopus Go dynamic-slot enforcement: original plugin semantic snapshot model retained; grid flow split corrected (IR30 positive=export, negative=import); Intelligent Octopus Go dispatch windows are logged, home-battery protection is continuously re-enforced while smart windows or early-termination billing grace are active, SOC-at-target no longer suppresses protection, changed dispatch windows can update the active inverter charge window, and plugin-internal Flight Recorder records GivHome evidence without relying on the external tail service.');
+    this.log.warn('GivHome evidence Intelligent Octopus Go dynamic-slot enforcement: additional IOG control requires explicit beta opt-in and measured EV evidence; planned dispatches alone cannot activate control; grid flow split corrected (IR30 positive=export, negative=import); Intelligent Octopus Go dispatch windows are logged, home-battery protection is continuously re-enforced while smart windows or early-termination billing grace are active, SOC-at-target no longer suppresses protection, changed dispatch windows can update the active inverter charge window, and plugin-internal Flight Recorder records GivHome evidence without relying on the external tail service.');
     this.log.warn('GivHome evidence Advanced Modbus unit policy: normalUnitAddress=17 configuredModbusUnitAddress=%s engineeringOverride=%s activeUnitAddress=%s uiExposure=hidden-from-normal-config automaticMutationPath=absent', this.configuredModbusUnitAddress ?? 'unset', this.engineeringModbusUnitOverride ? 'yes' : 'no', this.deviceAddress);
-    this.log.warn('GivHome evidence smart-window policy: graceMinutes=%s cheapStart=%s cheapEnd=%s octopusPollSeconds=%s scope=Intelligent-Octopus-Go-dispatch-plus-early-termination-billing-grace gracePolicy=ceil-to-next-half-hour-up-to-configured-cap normalDispatchEndExtended=no dynamicDispatchUpdates=yes batteryCareGracePeriodsExcluded=yes automaticMutationPath=absent', this.applianceControl.graceMinutes, this.applianceControl.cheapStart, this.applianceControl.cheapEnd, this.applianceControl.octopusPollSeconds);
+    this.log.warn('GivHome evidence smart-window policy: graceMinutes=%s cheapStart=%s cheapEnd=%s octopusPollSeconds=%s scope=Intelligent-Octopus-Go-dispatch-plus-early-termination-billing-grace gracePolicy=qualified-half-hour-only normalDispatchEndExtended=no dynamicDispatchUpdates=yes batteryCareGracePeriodsExcluded=yes automaticMutationPath=absent', this.applianceControl.graceMinutes, this.applianceControl.cheapStart, this.applianceControl.cheapEnd, this.applianceControl.octopusPollSeconds);
     this.log.warn('GivHome evidence v3.7.5 parity policy: octopusAgileOutgoingAutonomousExport=yes octopusFluxPeakExportPlanner=yes eveningExcessExportConfigSection=yes eveningExcessExportLegacyAliases=yes eveningExcessExportPlannerIdleReasons=yes eveningExcessExportRecoverySharedSnapshot=yes eveningExcessExportRecovery=yes truthBackedCommandSwitches=yes ceAcPersistentChargeSlotMemory=yes ceAcCleanupReconcilesFutureSchedules=yes eveHistoryHardening=yes normalDispatchEndExtended=no automaticMutationPath=absent');
     this.log.warn('GivHome evidence Battery Care configuration: enabled=%s batteryCapacityKwh=%s maxBatteryChargePowerKw=%s batteryCareMode=%s minimumOvernightMinutes=%s targetSoc=%s rateRoute=AIO-HR313-other-profiles-HR111 scope=main-overnight-cheap-window-only excludes=short-IOG-dispatches,grace-periods,manual-tiles automaticMutationPath=%s', this.applianceControl.features.batteryCare ? 'yes' : 'no', this.applianceControl.batteryCapacityKwh, this.applianceControl.maxBatteryChargePowerKw, this.applianceControl.batteryCareMode, this.applianceControl.batteryCareMinimumWindowMinutes, this.applianceControl.targetSoc, this.applianceControl.automaticMutationPath);
     this.log.warn('GivHome evidence AC charge target reconciliation: establishedWrites=HR20,HR116 diagnosticOnly=HR242-on-CH-AIO noUnsafeSpeculativeWrites=yes preservesCustomerPrestate=yes logicalSlotMapping=model-aware');
@@ -462,6 +464,7 @@ class GivHomeModbusPlatform {
     const exportPlan = exportOwner?.source === 'Octopus Agile Export' ? this.activeOctopusAgileOutgoingSlot :
       exportOwner?.source === 'Octopus Flux Export' ? this.activeOctopusFluxExportSlot : null;
     const night = clockWindow(nowMs, this.applianceControl.cheapStart, this.applianceControl.cheapEnd, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    this.updateIogQualification(nowMs);
     const cheap = this.currentCheapStateForStatusTiles(now);
     const iogEvidence=require('./lib/marstek/iog-evidence').evidence(this.octopusState,{nowMs,protectedEndAtMs:cheap.protectedEnd?.getTime(),active:Boolean(cheap.smartActive||cheap.graceActive),pollSeconds:this.applianceControl.octopusPollSeconds});
     return { givBusy:this.marstekTransportBusy(nowMs),priorityControlEnabled:this.config.marstekIntegrationEnabled === true,aioEvidence:this.marstekAioEvidence?{...this.marstekAioEvidence,singleAio:this.marstek?.gatewayFeed?.knownCount===1}:null,ecoEnabled:this.config.marstekIntegrationEnabled === true,exportActive:Boolean(plannedExport),observeUnownedExport:!exportOwner&&!chargeOwner&&!this.currentControlOwner?.('pause'),exportSource:exportOwner?.phase==='active'?exportOwner.source:null,exportOccurrence:exportOwner?.phase==='active'?exportOwner.id:null,exportExpectedKwh:exportPlan?.expectedKwh??exportOwner?.snapshot?.expectedGridKwh,exportExpectedBatteryKwh:exportPlan?.expectedBatteryKwh,exportPricePence:exportPlan?.pricePence,cooperativeCharge,externalOwner:Boolean((exportOwner&&!plannedExport&&!ownSiteExport)||(chargeOwner&&!cooperativeCharge&&!ownSiteCharge)),overnightEnabled: this.config.marstekOvernightEnabled !== false && this.config.enableCheapOvernightCharging !== false,
@@ -3143,6 +3146,40 @@ class GivHomeModbusPlatform {
     }, APPLIANCE_AUTOMATION_INTERVAL_MS);
   }
 
+  updateIogQualification(nowMs) {
+    const observation=this.octopusState.observation;
+    const a=this.marstekAioEvidence;
+    const ct={includesEv:this.config.iogCtIncludesEv===true,excludesBatteryCharging:this.config.iogCtExcludesBatteryCharging===true,measuredAtMs:a?.observedAtMs,loadW:a?.householdLoadW};
+    const enabled=this.config.enableIogEvidenceMvp===true && this.applianceControl.features.homeBatteryProtectionDuringSmartSlots;
+    const blocked=Boolean(this.emergencyHeld() || this.emergencyInFlight || this.config.marstekAutomationHold || !this.applianceControl.masterGateSatisfied);
+    const result=require('./lib/iog-qualification').evaluate({nowMs,enabled,blocked,dispatches:observation?.dispatches,reading:observation?.suspended || observation?.status!=='SMART_CONTROL_IN_PROGRESS'?null:observation?.reading,ct,previous:this.octopusState.qualifiedRecord,graceMinutes:this.applianceControl.graceMinutes});
+    const old=JSON.stringify(this.octopusState.qualifiedRecord||null),next=JSON.stringify(result.record);
+    if(old!==next){
+      try {fs.writeFileSync(this.iogQualificationFile+'.tmp',next,{mode:0o600});fs.renameSync(this.iogQualificationFile+'.tmp',this.iogQualificationFile);this.octopusState.qualifiedRecord=result.record;}
+      catch {result.active=false;result.reason='qualification-storage-failed';this.octopusState.qualifiedRecord=null;}
+    }
+    this.octopusState.qualification=result;
+    const signature=JSON.stringify({active:result.active,reason:result.reason,endMs:result.endMs});
+    if(signature!==this.iogQualificationSignature){this.iogQualificationSignature=signature;this.log.warn('GivHome IOG qualification evidence: %s',signature);}
+    return result;
+  }
+
+  async getOctopusIogObservation(token) {
+      const api=require('./lib/iog-api');
+      const capture=fields=>this.log.warn('GivHome Kraken message evidence: %s',JSON.stringify(fields));
+      let deviceId=this.config.iogDeviceId || this.octopusState.deviceId;
+      if(!deviceId){
+        const data=await api.request(fetch,token,api.DISCOVER,{accountNumber:this.applianceControl.octopusAccountNumber},capture);
+        if(!Array.isArray(data.devices))throw Error('IOG discovery invalid');
+        const devices=data.devices.filter(d=>['SmartFlexVehicle','SmartFlexChargePoint'].includes(d.__typename));
+        if(devices.length!==1)throw Error('IOG requires explicit device selection');
+        deviceId=devices[0].id;
+      }
+      this.octopusState.deviceId=deviceId;
+      const data=await api.request(fetch,token,api.OBSERVE,{accountNumber:this.applianceControl.octopusAccountNumber,deviceId},capture);
+      return api.decode(data,deviceId);
+  }
+
   async pollOctopusDispatches(force) {
     if (!this.applianceControl.features.octopusSmartWindows) return;
     if (!this.applianceControl.octopusApiKey || !this.applianceControl.octopusAccountNumber) return;
@@ -3152,47 +3189,22 @@ class GivHomeModbusPlatform {
     this.octopusState.polling = true;
     try {
       const token = await this.getOctopusToken();
-      const dispatches = await this.getOctopusPlannedDispatches(token);
       const pollNow = new Date();
-      const previousState = getMergedCheapState(pollNow, this.octopusState.dispatches, this.applianceControl, this.octopusState);
-      const stateWithoutGrace = getMergedCheapState(pollNow, dispatches, this.applianceControl, {
-        ...this.octopusState,
-        earlyTerminationGraceUntil: null,
-        earlyTerminationDispatchStart: null,
-        earlyTerminationDispatchEnd: null
-      });
-
-      const dispatchWithdrawn = previousState.dispatchActive && !stateWithoutGrace.dispatchActive &&
-        previousState.activeDispatchEnd instanceof Date && pollNow < previousState.activeDispatchEnd;
-      if (dispatchWithdrawn) {
-        const graceUntil = earlyTerminationGraceEnd(pollNow, this.applianceControl.graceMinutes);
-        if (graceUntil > pollNow) {
-          this.octopusState.earlyTerminationGraceUntil = graceUntil;
-          this.octopusState.earlyTerminationDispatchStart = previousState.activeDispatchStart || null;
-          this.octopusState.earlyTerminationDispatchEnd = previousState.activeDispatchEnd || null;
-          this.log.warn('GivHome evidence Intelligent Octopus Go early-termination grace armed: previousWindow=%s detectedAt=%s graceUntil=%s policy=half-hour-grace-gates charging=retain-configured-mode normalDispatchEndExtended=no automaticMutationPath=%s', renderSingleDispatchWindowForLog(previousState.activeDispatchStart, previousState.activeDispatchEnd) || 'unknown', dateToDisplayHmm(pollNow), dateToDisplayHmm(graceUntil), this.applianceControl.automaticMutationPath);
-        } else {
-          this.log.warn('GivHome evidence Intelligent Octopus Go dispatch withdrawn: previousWindow=%s detectedAt=%s grace=skipped gate=%s iogChargeAuthority=ended', renderSingleDispatchWindowForLog(previousState.activeDispatchStart, previousState.activeDispatchEnd), dateToDisplayHmm(pollNow), this.applianceControl.graceMinutes > 0 ? 'half-hour-boundary' : 'disabled');
-        }
-      } else if (stateWithoutGrace.dispatchActive || (this.octopusState.earlyTerminationGraceUntil instanceof Date && pollNow >= this.octopusState.earlyTerminationGraceUntil)) {
-        this.octopusState.earlyTerminationGraceUntil = null;
-        this.octopusState.earlyTerminationDispatchStart = null;
-        this.octopusState.earlyTerminationDispatchEnd = null;
-      }
-
+      const capture=fields=>this.log.warn('GivHome Kraken message evidence: %s',JSON.stringify(fields));
+      const observation=await this.getOctopusIogObservation(token);
+      this.octopusState.observation=observation;
+      const dispatches=observation.dispatches.map(d=>({start:new Date(d.startMs),end:new Date(d.endMs)}));
+      capture({operation:'IOG decoded evidence',deviceKind:observation.deviceKind,fieldPresence:observation.fieldPresence,statusFields:observation.statusFields,status:observation.status,suspended:observation.suspended,dispatches:observation.dispatches,reading:{kw:Number.isFinite(observation.reading?.kw)?observation.reading?.kw:null,measuredAtMs:Number.isFinite(observation.reading?.measuredAtMs)?observation.reading?.measuredAtMs:null},retrievedAtMs:Date.now()});
       this.octopusState.dispatches = dispatches;
       this.octopusState.lastPollMs = nowMs;
       this.octopusState.lastPollOk = true;
-      this.octopusState.lastSuccessfulPollMs = pollNow.getTime();
+      this.octopusState.lastSuccessfulPollMs = nowMs;
       this.octopusState.lastError = '';
+      if(this.health?.state==='online')this.updateIogQualification(Date.now());
       const windows = renderDispatchWindowsForLog(dispatches);
       const state = getMergedCheapState(pollNow, dispatches, this.applianceControl, this.octopusState);
-      this.log.warn('GivHome evidence Intelligent Octopus Go poll ok: dispatchCount=%s windows=%s smartActive=%s graceActive=%s protectedUntil=%s nextWindow=%s gracePolicy=half-hour-gates normalDispatchEndExtended=no networkCalls=yes automaticMutationPath=%s', dispatches.length, windows || 'none', state.smartActive ? 'yes' : 'no', state.graceActive ? 'yes' : 'no', state.protectedEnd ? dateToDisplayHmm(state.protectedEnd) : 'none', renderSingleDispatchWindowForLog(state.nextDispatchStart, state.nextDispatchEnd) || 'none', this.applianceControl.automaticMutationPath);
-      if (dispatchWithdrawn) {
-        const reconcile = () => this.applyApplianceAutomation();
-        void Promise.resolve(this.applianceAutomationInFlight).then(reconcile, reconcile)
-          .catch(err => this.log.warn('GivHome IOG withdrawal reconciliation failed safely: %s', err.message));
-      }
+      this.log.warn('GivHome evidence Intelligent Octopus Go poll ok: dispatchCount=%s windows=%s smartActive=%s graceActive=%s protectedUntil=%s nextWindow=%s gracePolicy=qualified-half-hour-only normalDispatchEndExtended=no networkCalls=yes automaticMutationPath=%s', dispatches.length, windows || 'none', state.smartActive ? 'yes' : 'no', state.graceActive ? 'yes' : 'no', state.protectedEnd ? dateToDisplayHmm(state.protectedEnd) : 'none', renderSingleDispatchWindowForLog(state.nextDispatchStart, state.nextDispatchEnd) || 'none', this.applianceControl.automaticMutationPath);
+      if(this.health?.state==='online'){const reconcile=()=>this.applyApplianceAutomation();void Promise.resolve(this.applianceAutomationInFlight).then(reconcile,reconcile).catch(()=>this.log.warn('GivHome IOG evidence reconciliation deferred'));}
     } catch (err) {
       this.octopusState.lastPollMs = nowMs;
       this.octopusState.lastPollOk = false;
@@ -3214,6 +3226,7 @@ class GivHomeModbusPlatform {
     const body = await response.json();
     if (!response.ok) throw new Error(`Intelligent Octopus Go token HTTP ${response.status}`);
     const token = body?.data?.obtainKrakenToken?.token;
+    this.log.warn('GivHome Kraken authentication evidence: operation=obtainKrakenToken httpStatus=%s tokenPresent=%s errorCount=%s credentialsLogged=no', response.status, Boolean(token), Array.isArray(body?.errors)?body.errors.length:0);
     if (!token) throw new Error('Intelligent Octopus Go token response missing token');
     this.octopusState.token = token;
     this.octopusState.tokenRetrievedAt = Date.now();
@@ -3267,16 +3280,16 @@ class GivHomeModbusPlatform {
 
   async reconcileApplianceAutomation() {
     if (this.emergencyHeld()) await this.recoverEmergencyStopIfNeeded();
-    if (this.emergencyHeld()) return;
+    if (this.emergencyHeld()) { this.updateIogQualification(Date.now()); return; }
     await this.recoverControlLifecycle();
     if (this.controlStorageFault || Object.values(this.controlLedger?.owners || {}).some(o => o.phase !== 'active')) return;
     const model = this.latestModel;
     if (!model || this.health.state !== 'online') return;
     await this.reconcileActiveChargeTarget();
     const now = new Date();
+    this.updateIogQualification(now.getTime());
     const cheapState = getMergedCheapState(now, this.octopusState.dispatches, this.applianceControl, this.octopusState);
-    // GivHome evidence: do not create grace by adding time to normal dispatch ends.
-    // Early-termination grace is armed only by pollOctopusDispatches when an active dispatch disappears before its planned end.
+    // Only measured EV evidence qualifies a billing half-hour; schedule changes never create grace.
     if (cheapState.dispatchActive && cheapState.protectedEnd) this.octopusState.lastCheapUntil = cheapState.protectedEnd;
 
     const overnightTarget = this.effectiveOvernightTarget(cheapState, now);

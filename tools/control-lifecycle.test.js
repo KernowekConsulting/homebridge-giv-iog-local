@@ -350,9 +350,9 @@ test('AIO at target retains its overnight slot through a restart and then protec
   p.octopusState.earlyTerminationGraceUntil = new Date('2026-11-18T06:20:00Z');
   await p.applyApplianceAutomation();
   assert.equal(f.registers[96], 1);
-  assert.equal(f.registers[95], 620);
+  assert.equal(f.registers[95], 600);
 
-  t.mock.timers.setTime(Date.parse('2026-11-18T06:20:00Z'));
+  t.mock.timers.setTime(Date.parse('2026-11-18T06:00:00Z'));
   await p.applyApplianceAutomation();
   assert.equal(f.registers[96], 0);
   assert.equal(p.currentControlOwner('charge'), null);
@@ -371,7 +371,7 @@ test('AIO IOG Pause Charge also protects against discharge through grace', async
   await f.p.applyApplianceAutomation();
   assert.equal(f.registers[318], 3);
 
-  t.mock.timers.setTime(Date.parse('2026-11-18T13:40:00Z'));
+  t.mock.timers.setTime(Date.parse('2026-11-18T13:30:00Z'));
   await f.p.applyApplianceAutomation();
   assert.equal(f.registers[318], 0);
 });

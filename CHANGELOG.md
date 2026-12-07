@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.2.4-beta.5
+
+- Turn additional IOG control off by default to reduce the risk of home-battery charging at the normal rate.
+- Add device-specific Octopus EV power checks and site-load corroboration.
+- Limit grace to a half-hour already supported by charging evidence.
+- Add redacted Kraken messaging and qualification evidence to the Flight Log.
+- Retain beta.4 Battery Care, AIO and Venus fixes.
+
+
 ## 4.2.4-beta.4
 
 - End IOG charging on the All-in-One and Venus when Octopus withdraws a slot outside the grace gates. Within the gates, keep the chosen behaviour until grace expires.

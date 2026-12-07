@@ -14,5 +14,6 @@ module.exports = function attach(platform, registers, directory) {
     return Array.from({ length: n }, (_, i) => clock[r + i] ?? registers[`HR${r + i}`] ?? 0);
   };
   platform.readControlIdentity = async () => ({ serial: platform.inverterSerial, modelCode: platform.inverterSerial.startsWith('CE') ? 0x3001 : platform.inverterSerial.startsWith('CH') ? 0x8001 : 0x2001, armFirmware: platform.inverterSerial.startsWith('CE') ? 212 : platform.inverterSerial.startsWith('CH') ? 616 : 915 });
+  require('./attach-iog-evidence-fixture')(platform,directory);
   platform.initialiseControlLifecycle();
 };

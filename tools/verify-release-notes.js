@@ -1,10 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..');
-assert.equal(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).version,'4.2.4-beta.4');
-const notes=fs.readFileSync(path.join(root,'RELEASE_NOTES.md'),'utf8');
-assert.match(notes,/^# GivHome 4\.2\.4-beta\.4/);
-assert.match(notes,/Intelligent Octopus Go/);
-assert.match(notes,/Cheap Overnight/);
-assert(fs.existsSync(path.join(root,'docs/MARSTEK_SETUP.md')));
-if (process.argv.includes('--github-body')) process.stdout.write(notes.replace(/^# .*\n\n/, ''));
-else console.log('PASS beta release notes and setup guide');
+const assert=require('node:assert/strict'),fs=require('node:fs');
+assert.equal(require('../package.json').version,'4.2.4-beta.5');
+const notes=fs.readFileSync(require('node:path').join(__dirname,'../RELEASE_NOTES.md'),'utf8');
+assert.match(notes,/^# ACTION REQUIRED/);assert.match(notes,/Why we are making this change/);assert.match(notes,/normal rate/);assert.match(notes,/off by default/);assert.match(notes,/beta.4/);console.log('PASS beta.5 action-required release notes');

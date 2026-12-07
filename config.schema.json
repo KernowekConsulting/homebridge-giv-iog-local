@@ -257,18 +257,18 @@
         "description": "The end of your low-rate period. GivHome returns the battery to normal Eco operation afterwards."
       },
       "graceMinutes": {
-        "title": "Extra protection after a smart slot (minutes)",
+        "title": "Extra protection after EV charging stops (minutes)",
         "type": "integer",
         "default": 30,
         "minimum": 0,
         "maximum": 30,
-        "description": "If Octopus withdraws a slot early, keep your selected battery behaviour until the next half-hour boundary, up to this many minutes. Grace is available from :03 to :26 and :33 to :56. Set 0 to end protection with the slot."
+        "description": "Keep the selected battery behaviour until the end of a half-hour already supported by EV charging evidence, up to this many minutes after charging stops. A scheduled slot alone cannot create grace. Set 0 to stop when charging evidence ends."
       },
       "enableEvSmartWindowBatteryProtection": {
         "title": "Protect the home battery during smart slots",
         "type": "boolean",
         "default": false,
-        "description": "Choose how the battery behaves while Octopus charges your EV. GivHome controls the home battery; Octopus continues to control the car."
+        "description": "Additional IOG control requires the experimental evidence MVP. Planned dispatches alone cannot prove discounted household electricity."
       },
       "enableBatteryCareCharging": {
         "title": "Enable Battery Care",
@@ -1432,6 +1432,29 @@
         "minimum": 1,
         "maximum": 65535,
         "description": "Use the Local API port shown in the Marstek app. Usually 30000."
+      },
+      "enableIogEvidenceMvp": {
+        "title": "Use the new IOG checks (beta)",
+        "type": "boolean",
+        "default": false,
+        "description": "Leave this off until the Octopus EV power readings and your household power reading have been checked. A scheduled slot alone will not start battery charging."
+      },
+      "iogCtIncludesEv": {
+        "title": "The household reading includes EV charging",
+        "type": "boolean",
+        "default": false,
+        "description": "Only confirm this if your household power reading includes the power used by the EV charger."
+      },
+      "iogCtExcludesBatteryCharging": {
+        "title": "The household reading excludes home-battery charging",
+        "type": "boolean",
+        "default": false,
+        "description": "Only confirm this if charging either home battery cannot raise the household reading used by these checks."
+      },
+      "iogDeviceId": {
+        "title": "Octopus device ID (advanced)",
+        "type": "string",
+        "description": "Optional for one eligible device. Required where discovery is ambiguous. Do not enter an account number."
       }
     },
     "required": [
@@ -1533,7 +1556,7 @@
       "title": "Intelligent Octopus Go",
       "expandable": true,
       "expanded": false,
-      "description": "Protect your home battery during the extra EV charging slots scheduled by Octopus.",
+      "description": "ACTION REQUIRED: Additional IOG battery control is disabled unless the experimental evidence MVP is explicitly enabled and its measurement requirements are verified.",
       "items": [
         "enableOctopusSmartWindows",
         {
@@ -1568,7 +1591,11 @@
                 },
                 "graceMinutes"
               ]
-            }
+            },
+            "enableIogEvidenceMvp",
+            "iogCtIncludesEv",
+            "iogCtExcludesBatteryCharging",
+            "iogDeviceId"
           ]
         }
       ]

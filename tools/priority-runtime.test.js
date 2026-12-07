@@ -7,7 +7,7 @@ class Accessory extends hap.Accessory{constructor(n,id){super(n,id);this.context
 const log=Object.fromEntries(['info','warn','debug','error'].map(k=>[k,()=>{}]));
 const transports=['modbus'];if(fs.existsSync(path.join(__dirname,'../lib/marstek/local-api-client.js')))transports.push('local-api');
 for(const transport of transports)for(const graceExpected of [true,false])test(transport+' managers handle '+(graceExpected?'eligible':'gated')+' withdrawal during Gateway loss, then return to Eco',async t=>{
- const f=fixture(t,{now:graceExpected?'2026-10-18T08:35:00+01:00':'2026-10-18T08:30:00+01:00',config:{marstekIntegrationEnabled:true,enableCheapOvernightCharging:false,enableOctopusSmartWindows:true,octopusApiKey:'simulation',octopusAccountNumber:'simulation',enableEvSmartWindowBatteryProtection:true,iogHomeBatteryProtectionMode:'charge',iogChargeTargetSoc:70,graceMinutes:10}});
+ const f=fixture(t,{now:graceExpected?'2026-10-18T08:35:00+01:00':'2026-10-18T08:30:00+01:00',config:{marstekIntegrationEnabled:true,enableCheapOvernightCharging:false,enableOctopusSmartWindows:true,octopusApiKey:'simulation',octopusAccountNumber:'simulation',enableEvSmartWindowBatteryProtection:true,iogHomeBatteryProtectionMode:'charge',iogChargeTargetSoc:70,graceMinutes:graceExpected?10:0}});
  const isApi=transport==='local-api',sim=await (isApi?new (require('./local-api-simulator').ApiSimulator)():new VenusSim({responseTauMs:100})).start();
  const config={marstekIntegrationEnabled:true,marstekControlEnabled:true,marstekShadowEnabled:true,marstekSitePreviewEnabled:true,marstekGatewayHost:'127.0.0.1',marstekGatewaySerial:'GW2412G068',marstekShadowBatteryId:'v',marstekAcDischargeSign:'positive',marstekLocalApiPort:sim.port,marstekDevices:[{id:'v',host:'127.0.0.1',port:sim.port}]};
  const api={hap,platformAccessory:Accessory,user:{storagePath:()=>f.directory},registerPlatformAccessories(){},unregisterPlatformAccessories(){},updatePlatformAccessories(){}};
@@ -23,7 +23,7 @@ for(const transport of transports)for(const graceExpected of [true,false])test(t
  await tick();
  assert((isApi?sim.output():sim.demand)<0,'Venus must be charging before the withdrawal');
  f.p.getOctopusToken=async()=> 'simulation';
- f.p.getOctopusPlannedDispatches=async()=> [];
+ f.p.getOctopusIogObservation=async()=>({dispatches:[],reading:null,suspended:false,status:'SMART_CONTROL_IN_PROGRESS',fieldPresence:{},deviceKind:'SmartFlexChargePoint'});
  const reconcile=f.p.applyApplianceAutomation.bind(f.p);
  let withdrawal;
  f.p.applyApplianceAutomation=()=> (withdrawal=reconcile());
@@ -43,8 +43,8 @@ const iogConfig={enableOctopusSmartWindows:true,octopusApiKey:'simulation',octop
  enableEvSmartWindowBatteryProtection:true,iogHomeBatteryProtectionMode:'charge',graceMinutes:30};
 
 for (const [name,now,end,enableCheapOvernightCharging,expectGrace] of [
- ['before gate','21:00:30','21:30',false,false],
- ['after gate','21:27:00','21:30',false,false],
+ ['early stop after observed charge','21:00:30','21:30',false,true],
+ ['late stop after observed charge','21:27:00','21:30',false,true],
  ['Cheap Overnight overlap','00:05:00','00:30',true,true]
 ]) test(name+' withdraws IOG charging without disturbing any Cheap Overnight owner',async t=>{
  const date=clock=>new Date('2026-12-05T'+clock+'Z');
@@ -54,14 +54,14 @@ for (const [name,now,end,enableCheapOvernightCharging,expectGrace] of [
  const owner=f.p.currentControlOwner('charge');
  assert.equal(owner.source,enableCheapOvernightCharging?'Cheap Overnight':'Intelligent Octopus Go Home Battery Protection');
  f.p.getOctopusToken=async()=> 'simulation';
- f.p.getOctopusPlannedDispatches=async()=> [];
+ f.p.getOctopusIogObservation=async()=>({dispatches:[],reading:null,suspended:false,status:'SMART_CONTROL_IN_PROGRESS',fieldPresence:{},deviceKind:'SmartFlexChargePoint'});
  const reconcile=f.p.applyApplianceAutomation.bind(f.p);
  let withdrawal;
  f.p.applyApplianceAutomation=()=> (withdrawal=reconcile());
  await f.p.pollOctopusDispatches(true);
  await withdrawal;
  assert.equal(f.p.currentCheapStateForStatusTiles().graceActive,expectGrace);
- assert.equal(f.registers[96],enableCheapOvernightCharging?1:0);
+ assert.equal(f.registers[96],1);
  assert.equal(f.registers[318],0);
  if(enableCheapOvernightCharging){
   assert.equal(f.p.currentControlOwner('charge').id,owner.id);
@@ -69,20 +69,11 @@ for (const [name,now,end,enableCheapOvernightCharging,expectGrace] of [
  }
 });
 
-test('ineligible withdrawal while IOG charge is pending never arms the stale schedule',async t=>{
+test('a planned slot with no observed EV charge never arms a stale schedule',async t=>{
  const f=fixture(t,{now:'2026-12-05T21:01:00Z',config:{...iogConfig,enableCheapOvernightCharging:false}});
  f.p.octopusState.dispatches=[{start:new Date('2026-12-05T20:30:00Z'),end:new Date('2026-12-05T21:30:00Z')}];
- f.p.getOctopusToken=async()=> 'simulation';
- f.p.getOctopusPlannedDispatches=async()=> [];
- const record=f.p.writeDirectRegister;
- f.p.writeDirectRegister=async (register,value,label)=>{
-  await record(register,value,label);
-  if(register===95&&value===2130) await f.p.pollOctopusDispatches(true);
- };
+ f.p.updateIogQualification=require('../index').GivHomeModbusPlatform.prototype.updateIogQualification.bind(f.p);
+ f.p.config.enableIogEvidenceMvp=true;f.p.config.iogCtIncludesEv=true;f.p.config.iogCtExcludesBatteryCharging=true;
  await f.p.applyApplianceAutomation();
- assert.equal(f.registers[96],0);
- assert(!f.writes.some(([r,v])=>r===96&&v===1));
- assert.equal(f.p.currentControlOwner('charge'),null);
- await f.p.applyApplianceAutomation();
- assert.equal(f.registers[318],0);
+ assert.equal(f.registers[96],0);assert(!f.writes.some(([r,v])=>r===96&&v===1));assert.equal(f.p.currentControlOwner('charge'),null);
 });

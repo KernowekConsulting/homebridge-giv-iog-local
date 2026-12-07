@@ -45,6 +45,7 @@ function fixture(t, { serial = 'CH2344G083', now = '2026-10-18T08:30:00+01:00', 
     });
     p.initialiseBetaControls();
     t.after(() => { for (const timer of p.applianceCommandTimers.values()) clearTimeout(timer); if (p.chargeTargetTimer) clearTimeout(p.chargeTargetTimer); });
+    require('./attach-iog-evidence-fixture')(p,directory);
     return p;
   }
   const p = platform();

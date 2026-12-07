@@ -1,12 +1,13 @@
 {
-  "version": "4.2.4-beta.4",
+  "version": "4.2.4-beta.5",
   "status": "simulation-validated",
-  "runtimeSha256": "43d028024960fc8fcd4a3dcc889f9e44e222b8bb0ab2de87b8705808fbb0b5e3",
-  "evidence": "docs/maintainer/VALIDATION_4.2.4_BETA4.md",
+  "runtimeSha256": "6843b00f9e590ebb3728e910c772683540f9235ef42cc8e8fcedae7d107f1d25",
+  "evidence": "docs/maintainer/VALIDATION_4.2.4_BETA5.md",
   "betaPublication": {
-    "version": "4.2.4-beta.4",
-    "scope": "iog-withdrawal-grace-gates",
+    "version": "4.2.4-beta.5",
+    "scope": "iog-ev-evidence-and-qualified-grace",
     "authorizedBy": "project owner",
+    "authorizedOn": "2026-12-07",
     "channel": "beta",
     "commissioningRequired": true,
     "physicalValidationClaimed": false

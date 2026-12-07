@@ -25,7 +25,7 @@ for (const modelCode of [0x3001, 0x3002]) for (const batteryCapacityKwh of [5.2,
       assert.deepEqual(f.p.controlCapabilities.power.additionalAcLimits, [313, 314]);
       const family = mode === 'charge' ? 'charge' : 'pause';
       assert.equal(f.p.currentControlOwner(family)?.phase, 'active');
-      if (mode === 'charge') { assert.equal(f.registers[116], 90); assert.equal(f.registers[95], 2100); }
+      if (mode === 'charge') { assert.equal(f.registers[116], 90); assert.equal(f.registers[95], 2030); }
       else { assert.equal(f.registers[318], pauseValue); assert.deepEqual(f.writes.map(w => w.slice(0, 2)), [[318, pauseValue]]); }
       const restarted = f.restart(); t.mock.timers.tick(61 * 60000);
       await restarted.applyApplianceAutomation();

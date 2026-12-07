@@ -41,7 +41,7 @@ for (const [mode, value] of [['charge', null], ['pauseDischarge', 2], ['pauseCha
     assert.equal(f.p.currentControlOwner(family)?.phase, 'active');
     if (mode === 'charge') {
       assert.equal(f.registers[96], 1); assert.equal(f.registers[94], 2000);
-      assert.equal(f.registers[95], 2100); assert.equal(f.registers[116], 90);
+      assert.equal(f.registers[95], 2030); assert.equal(f.registers[116], 90);
       assert.equal(f.registers[111], 100); assert.equal(f.registers[318], 0);
     } else {
       assert.deepEqual(f.writes.map(([r, v]) => [r, v]), [[318, value]]);
@@ -116,7 +116,7 @@ for (const model of [0x3001, 0x3002]) for (const legacy of [undefined, false, tr
     const f = device(t, { ...config, iogHomeBatteryProtectionMode: 'charge' }, { 0: model }); const before = { ...f.registers }; slot(f.p);
     await f.p.applyApplianceAutomation();
     assert.equal(f.p.currentControlOwner('charge')?.phase, 'active');
-    assert.equal(f.registers[94], 2000); assert.equal(f.registers[95], 2100);
+    assert.equal(f.registers[94], 2000); assert.equal(f.registers[95], 2030);
     const restarted = f.restart(); slot(restarted);
     t.mock.timers.tick(61 * 60000); await restarted.applyApplianceAutomation();
     assert.equal(restarted.currentControlOwner('charge'), null); assert.deepEqual(f.registers, before);
@@ -234,7 +234,7 @@ test('CE IOG pause uses HR318 alone, shortens without a rewrite, and restores at
   const end = new Date('2026-11-03T20:15:00Z');
   f.p.octopusState.dispatches[0].end = end;
   await f.p.applyApplianceAutomation();
-  assert.equal(f.p.currentControlOwner('pause').endAtMs, +end);
+  assert.equal(f.p.currentControlOwner('pause').endAtMs, Date.parse('2026-11-03T20:30:00Z'));
   assert.deepEqual(f.writes.map(([r,v]) => [r,v]), [[318,2]]);
   t.mock.timers.tick(16*60000);
   await f.p.applyApplianceAutomation();

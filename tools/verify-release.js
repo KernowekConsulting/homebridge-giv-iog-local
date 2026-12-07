@@ -16,7 +16,7 @@ const recorder=read('lib/internal-flight-recorder.js');
 const targetReconciliation=read('lib/charge-target-reconciliation.js');
 const { buildChargeTargetReconciliationPlan, verifyChargeTargetReconciliation } = require('../lib/charge-target-reconciliation');
 const { getMergedCheapState } = require('../lib/appliance-integrated-control');
-check('package identity',pkg.name==='homebridge-giv-iog-local'&&pkg.version==='4.2.4-beta.4',`${pkg.name}@${pkg.version}`);
+check('package identity',pkg.name==='homebridge-giv-iog-local'&&pkg.version==='4.2.4-beta.5',`${pkg.name}@${pkg.version}`);
 check('public display name',pkg.displayName==='GivHome',pkg.displayName);
 check('GPL v4 licence',pkg.license==='GPL-3.0-or-later',pkg.license);
 check('v4 repository',pkg.repository&&/KernowekConsulting\/homebridge-giv-iog-local\.git$/.test(pkg.repository.url||''));
@@ -38,7 +38,7 @@ check('Flux single-peak completion retained',idx.includes('octopusFluxExportComp
 check('Flux requested-energy budgeting retained',idx.includes('requestedEnergyBudgetKwh'));
 check('Eve production implementation retained',idx.includes('createEveEnergyCharacteristics')&&idx.includes('ensureEveEnergyCharacteristics')&&idx.includes('fakegato-history'));
 check('Predicted Solar controller retained',idx.includes('PredictedSolarController')&&fs.existsSync(path.join(root,'lib/predicted-solar.js')));
-check('v4.2.4-beta.4 runtime identity',constants.includes("const STAGE = 'GivHome 4.2.4-beta.4';")&&idx.includes("version: '4.2.4-beta.4'")&&idx.includes("stage: 'GivHome 4.2.4-beta.4'"));
+check('v4.2.3 runtime identity',constants.includes("const STAGE = 'GivHome 4.2.4-beta.5';")&&idx.includes("version: '4.2.4-beta.5'")&&idx.includes("stage: 'GivHome 4.2.4-beta.5'"));
 check('Flux/Agile persisted state continuity retained',idx.includes("stage: 'givhome-v4-octopus-flux-export-observed-power-ratio-planner'")&&idx.includes("const fallback = { version: '4.0.0', serial:")&&idx.includes("version: '4.0.0',\n      builtAt:"));
 check('Predicted Solar user-agent stable v4 retained',solar.includes("homebridge-giv-iog-local/4.0.0"));
 check('flight recorder product label converted',recorder.includes("const PLUGIN = 'GivHome';"));
@@ -53,7 +53,7 @@ check('CE AC charge target reconciles via established HR20/HR116 only',cePlan.es
 const edPlan=buildChargeTargetReconciliationPlan({HR20:0,HR116:100,HR242:null},{serial:'ED2151G182',targetSoc:100});
 check('ED Hybrid target already aligned',edPlan.establishedWrites.length===0&&edPlan.profile==='ed-hybrid');
 const overlapState=getMergedCheapState(new Date('2026-10-10T01:00:00+01:00'),[{start:new Date('2026-10-10T00:30:00+01:00'),end:new Date('2026-10-10T01:30:00+01:00')}],{cheapStart:'23:30',cheapEnd:'05:30',graceMinutes:30},{});
-check('Cheap Overnight and IOG overlap remains observable',overlapState.fallbackActive===true&&overlapState.smartActive===true&&overlapState.source.includes('off-peak-hours')&&overlapState.source.includes('smart-charging'));
+check('Cheap Overnight and IOG overlap remains observable',overlapState.fallbackActive===true&&overlapState.smartActive===false&&overlapState.plannedDispatchActive===true&&overlapState.source.includes('off-peak-hours'));
 for (const f of ['LICENSE','NOTICE','TRADEMARKS.md','SECURITY.md','SUPPORT.md','docs/maintainer/RELEASE_PROVENANCE.md','docs/SAFETY.md','docs/TROUBLESHOOTING.md']) check(`required file ${f}`,fs.existsSync(path.join(root,f)));
 console.log(`KEY SUMMARY: ${failures===0?'PASS':'FAIL'} | failures=${failures}`);
 if(failures) process.exit(1);
