@@ -1,10 +1,10 @@
 {
-  "version": "4.2.4-beta.5",
+  "version": "4.2.4-beta.6",
   "status": "simulation-validated",
-  "runtimeSha256": "6843b00f9e590ebb3728e910c772683540f9235ef42cc8e8fcedae7d107f1d25",
-  "evidence": "docs/maintainer/VALIDATION_4.2.4_BETA5.md",
+  "runtimeSha256": "a1d01ea47739ce491876269a6ada30af6c269e19304787a8f4edb28eb905ff8b",
+  "evidence": "docs/maintainer/VALIDATION_4.2.4_BETA6.md",
   "betaPublication": {
-    "version": "4.2.4-beta.5",
+    "version": "4.2.4-beta.6",
     "scope": "iog-ev-evidence-and-qualified-grace",
     "authorizedBy": "project owner",
     "authorizedOn": "2026-12-07",

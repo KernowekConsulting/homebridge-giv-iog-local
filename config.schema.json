@@ -1434,27 +1434,27 @@
         "description": "Use the Local API port shown in the Marstek app. Usually 30000."
       },
       "enableIogEvidenceMvp": {
-        "title": "Use the new IOG checks (beta)",
+        "title": "Enable IOG control outside Cheap Overnight",
         "type": "boolean",
         "default": false,
-        "description": "Leave this off until the Octopus EV power readings and your household power reading have been checked. A scheduled slot alone will not start battery charging."
+        "description": "Off by default, including after an update. GivHome requires fresh Octopus EV power and a corresponding GivEnergy Home/Load reading before using an extra IOG slot. A scheduled slot alone is not enough. The two power-reading confirmations below must also be true. Cheap Overnight uses its own settings."
       },
       "iogCtIncludesEv": {
-        "title": "The household reading includes EV charging",
+        "title": "GivEnergy Home/Load includes the EV charger",
         "type": "boolean",
         "default": false,
-        "description": "Only confirm this if your household power reading includes the power used by the EV charger."
+        "description": "This means the EV charger’s power use is included in the GivEnergy Home/Load value used by GivHome. It does not mean grid import. Leave this off if your EV charger is outside that measurement or you are unsure."
       },
       "iogCtExcludesBatteryCharging": {
-        "title": "The household reading excludes home-battery charging",
+        "title": "GivEnergy Home/Load excludes charging all home batteries",
         "type": "boolean",
         "default": false,
-        "description": "Only confirm this if charging either home battery cannot raise the household reading used by these checks."
+        "description": "This means charging your home batteries does not appear as household use in this reading. An additional AC-connected battery, such as a Marstek Venus, may appear in Home/Load while charging. If it does, or you are unsure, leave this off: the current checks cannot safely use that reading to confirm EV charging. This is about your electrical measurement setup, not your Pi."
       },
       "iogDeviceId": {
-        "title": "Octopus device ID (advanced)",
+        "title": "Octopus EV or charger ID (advanced — usually leave blank)",
         "type": "string",
-        "description": "Optional for one eligible device. Required where discovery is ambiguous. Do not enter an account number."
+        "description": "GivHome selects the device automatically when Octopus reports one eligible EV or charger. This override is only needed if Octopus reports several and GivHome cannot select one. It is the Octopus API identifier for the EV or charger, not your account number or the charger’s serial number. Leave blank unless you have the correct identifier."
       }
     },
     "required": [

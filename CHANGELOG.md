@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.2.4-beta.6
+
+- Clarify the IOG enable switch, GivEnergy Home/Load confirmations and optional Octopus device selection.
+- Keep beta.5 charging logic and defaults unchanged.
+
 ## 4.2.4-beta.5
 
 - Turn additional IOG control off by default to reduce the risk of home-battery charging at the normal rate.
