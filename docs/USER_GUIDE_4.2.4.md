@@ -63,27 +63,6 @@ Check your Cheap Overnight start time, end time and target against your tariff. 
 
 Cheap Overnight operates under its own settings and takes priority when it overlaps IOG control. Changing its target does not change the separate IOG charge target.
 
-## Check your first charging session
-
-During a real daytime smart charge, compare the EV’s charging indication with GivHome’s Flight Log. Look for **GivHome IOG qualification evidence** and the following reasons:
-
-| Reason | Meaning |
-|---|---|
-| `charging-observed` | The charging and supporting measurement checks passed. |
-| `qualified-half-hour-grace` | A previously qualified half-hour is being retained under grace. |
-| `disabled` | The required IOG enable settings are not all enabled. |
-| `no-smart-dispatch-at-measurement` | No qualifying smart dispatch covers the EV measurement time. |
-| `ev-power-missing-stale-or-outside-half-hour` | The EV power evidence does not meet the requirements. |
-| `ct-unavailable-or-contradictory` | The measurement confirmations or supporting Home/Load evidence do not meet the requirements. |
-| `stop-or-fault` | A stop, hold or control gate prevents activation. |
-| `qualification-storage-failed` | GivHome could not save the qualification safely; activation is refused. |
-
-An enabled switch does not prove that a charging session has qualified. Confirm activation in the log and check the actual battery behaviour.
-
-The Flight Log also records **GivHome Kraken message evidence**, including available fields, measurement times and request outcomes. It excludes API keys, tokens and account identifiers. Do not publish credentials or an unreviewed configuration when requesting help.
-
-If charging is unexpected, use Emergency Stop. Do not enable extra settings or repeatedly change battery modes to force qualification. Keep the relevant timestamped Flight Log records for investigation.
-
 ## Octopus EV or charger ID
 
 Usually leave this blank. GivHome selects automatically when Octopus reports one eligible EV or charger. If several are reported and selection is ambiguous, the advanced field allows the correct Octopus API device identifier to be specified. It is not your account number or the charger’s serial number. Obtain the correct identifier with support rather than guessing.
