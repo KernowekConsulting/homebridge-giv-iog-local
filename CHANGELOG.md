@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.4-beta.8
+
+- Remove the dependency on fresh Venus readings for IOG qualification.
+- Retain fresh Octopus EV power, smart-control status, dispatch and Home/Load corroboration checks.
+- Preserve beta.7 Solar collector improvements and qualified-half-hour grace.
+
 ## 4.2.4-beta.7
 
 - Preserve bounded daily solar forecast-versus-observed evidence across upgrades and prioritise forecast/half-hour retention over minute detail.

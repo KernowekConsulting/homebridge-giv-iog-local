@@ -2,7 +2,7 @@ name: Publish npm
 
 on:
   push:
-    tags: ['v4.2.4-beta.7']
+    tags: ['v4.2.4-beta.8']
 
 permissions:
   id-token: write
@@ -23,7 +23,7 @@ jobs:
       - name: Verify beta release
         run: |
           npm install --global npm@11.21.3
-          test "$(node -p 'require("./package.json").version')" = "4.2.4-beta.7"
+          test "$(node -p 'require("./package.json").version')" = "4.2.4-beta.8"
           test "$(node tools/verify-observation-qualification.js --runtime-hash)" = "$(node -p 'require("./docs/maintainer/OBSERVATION_QUALIFICATION.json").runtimeSha256')"
           npm ci --ignore-scripts
           npm test
@@ -32,13 +32,13 @@ jobs:
       - name: Validate the packed release
         run: |
           npm pack --ignore-scripts
-          sha256sum -c <<< "bda6f0438cd2e6ade208c6fb2e79000121481bc9de0496e8e8f5ba4736f372e0  homebridge-giv-iog-local-4.2.4-beta.7.tgz"
+          sha256sum -c <<< "3f167d318edc3bd3bdb329a2ecddc399a1389e9e281814377a1bf092bdb5e32b  homebridge-giv-iog-local-4.2.4-beta.8.tgz"
           mkdir verified-package
-          tar -xzf homebridge-giv-iog-local-4.2.4-beta.7.tgz -C verified-package
+          tar -xzf homebridge-giv-iog-local-4.2.4-beta.8.tgz -C verified-package
           ln -s "$PWD/node_modules" verified-package/package/node_modules
           cd verified-package/package
           node tools/verify-release.js
           node tools/verify-release-notes.js
           npm run test:hap
       - name: Publish beta package with provenance
-        run: npm publish homebridge-giv-iog-local-4.2.4-beta.7.tgz --access public --tag beta --provenance
+        run: npm publish homebridge-giv-iog-local-4.2.4-beta.8.tgz --access public --tag beta --provenance

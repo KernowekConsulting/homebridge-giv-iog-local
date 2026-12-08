@@ -1,6 +1,6 @@
 # ACTION REQUIRED — please review your IOG settings
 
-GivHome 4.2.4-beta.7
+GivHome 4.2.4-beta.8
 
 ## Why we are making this change
 

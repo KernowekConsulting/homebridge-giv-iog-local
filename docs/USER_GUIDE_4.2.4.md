@@ -26,7 +26,9 @@ These refer to the GivEnergy Home/Load reading used by GivHome, not grid import.
 
 **GivEnergy Home/Load includes the EV charger** means the EV charger’s consumption is included in that reading. If the charger is outside the measurement, leave this off.
 
-GivHome automatically subtracts fresh measured AC charging power for configured Venus batteries from Home/Load. You do not need to confirm that Home/Load excludes battery charging. Missing, stale or unverified Venus readings prevent new activation. All relevant Venus batteries must be configured in GivHome. Other unmonitored AC-connected batteries are not accounted for by these checks.
+Home/Load is supporting evidence for Octopus’s reported EV power. It may include other household consumption and home-battery charging; it is not an independent EV meter. IOG qualification does not depend on fresh Venus readings and does not require a battery-exclusion confirmation.
+
+Outside Cheap Overnight, GivHome requires charging qualification before it starts IOG-controlled home-battery charging. A native battery schedule, manual action or another controller can charge independently of GivHome; their consumption is not proof of EV charging. The Octopus checks remain mandatory.
 
 If you are unsure whether Home/Load includes your EV charger, leave that confirmation off and seek help establishing the measurement arrangement.
 
