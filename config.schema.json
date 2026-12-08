@@ -1437,19 +1437,13 @@
         "title": "Enable IOG control outside Cheap Overnight",
         "type": "boolean",
         "default": false,
-        "description": "Off by default, including after an update. GivHome requires fresh Octopus EV power and a corresponding GivEnergy Home/Load reading before using an extra IOG slot. A scheduled slot alone is not enough. The two power-reading confirmations below must also be true. Cheap Overnight uses its own settings."
+        "description": "Off by default, including after an update. GivHome requires fresh Octopus EV power and a corresponding GivEnergy Home/Load reading. Confirm below that Home/Load includes the EV charger. GivHome automatically subtracts measured charging power for configured Venus batteries; missing or stale readings prevent new activation. Cheap Overnight uses its own settings."
       },
       "iogCtIncludesEv": {
         "title": "GivEnergy Home/Load includes the EV charger",
         "type": "boolean",
         "default": false,
         "description": "This means the EV charger’s power use is included in the GivEnergy Home/Load value used by GivHome. It does not mean grid import. Leave this off if your EV charger is outside that measurement or you are unsure."
-      },
-      "iogCtExcludesBatteryCharging": {
-        "title": "GivEnergy Home/Load excludes charging all home batteries",
-        "type": "boolean",
-        "default": false,
-        "description": "This means charging your home batteries does not appear as household use in this reading. An additional AC-connected battery, such as a Marstek Venus, may appear in Home/Load while charging. If it does, or you are unsure, leave this off: the current checks cannot safely use that reading to confirm EV charging. This is about your electrical measurement setup, not your Pi."
       },
       "iogDeviceId": {
         "title": "Octopus EV or charger ID (advanced — usually leave blank)",
@@ -1594,7 +1588,6 @@
             },
             "enableIogEvidenceMvp",
             "iogCtIncludesEv",
-            "iogCtExcludesBatteryCharging",
             "iogDeviceId"
           ]
         }

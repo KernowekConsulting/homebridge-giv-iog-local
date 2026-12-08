@@ -15,10 +15,10 @@ Open Homebridge → Plugins → GivHome → Plugin Config → Intelligent Octopu
 3. Choose **Home-battery behaviour**. **Charge towards the IOG target** charges the home battery towards your selected IOG target once the charging checks qualify. Other supported protection modes control discharge without selecting a battery top-up.
 4. Set your **IOG battery charge target**. This is separate from the Cheap Overnight target.
 5. Set **Extra protection after EV charging stops (minutes)**. This is a maximum grace period, not an extension into another billing half-hour.
-6. Read the power-reading requirements below before enabling **Enable IOG control outside Cheap Overnight** and confirming the two Home/Load settings.
+6. Read the power-reading requirements below before enabling **Enable IOG control outside Cheap Overnight** and confirming the Home/Load setting.
 7. Save your settings.
 
-Enabling the original protection switch alone is not enough. The additional IOG enable switch and both measurement confirmations must also be enabled for the new checks to activate battery control. Do not tick a measurement confirmation simply to make the feature run.
+Enabling the original protection switch alone is not enough. The additional IOG enable switch and the EV measurement confirmation must also be enabled for the new checks to activate battery control. Do not tick a measurement confirmation simply to make the feature run.
 
 ## Understand the two Home/Load confirmations
 
@@ -26,9 +26,9 @@ These refer to the GivEnergy Home/Load reading used by GivHome, not grid import.
 
 **GivEnergy Home/Load includes the EV charger** means the EV charger’s consumption is included in that reading. If the charger is outside the measurement, leave this off.
 
-**GivEnergy Home/Load excludes charging all home batteries** means charging the home batteries does not appear as household consumption in that same reading. An AC-connected battery, such as a Marstek Venus, may appear as household consumption while charging. If it does, the current checks cannot safely use that reading to corroborate EV charging.
+GivHome automatically subtracts fresh measured AC charging power for configured Venus batteries from Home/Load. You do not need to confirm that Home/Load excludes battery charging. Missing, stale or unverified Venus readings prevent new activation. All relevant Venus batteries must be configured in GivHome. Other unmonitored AC-connected batteries are not accounted for by these checks.
 
-If either statement is uncertain, leave its confirmation off and seek help establishing the measurement arrangement. GivHome cannot establish the wiring arrangement from a checkbox. A rise in grid import alone does not establish EV charging.
+If you are unsure whether Home/Load includes your EV charger, leave that confirmation off and seek help establishing the measurement arrangement.
 
 ## What happens when you plug in
 
@@ -68,6 +68,14 @@ Cheap Overnight operates under its own settings and takes priority when it overl
 Usually leave this blank. GivHome selects automatically when Octopus reports one eligible EV or charger. If several are reported and selection is ambiguous, the advanced field allows the correct Octopus API device identifier to be specified. It is not your account number or the charger’s serial number. Obtain the correct identifier with support rather than guessing.
 
 GivHome does not require a Wallbox integration or take over EV charging through OCPP.
+
+## Local Learning and Solar collection
+
+Local Learning records household and solar observations on your Homebridge device. Its saved data sits outside the installed plugin, so ordinary updates do not reset it. Your existing opt-out setting is respected.
+
+The collector keeps a bounded daily comparison of forecasts received before each target day against observed solar production. Days with insufficient observation coverage are excluded. Missing data is not counted as zero production. These comparisons do not establish whether panels were clipped or curtailed, and they do not enable learned corrections or automatic charging decisions.
+
+This collector is separate from the older experimental Solar learner. Updating does not restore missing historical observations or silently reactivate that older experiment.
 
 ## Billing and scope
 

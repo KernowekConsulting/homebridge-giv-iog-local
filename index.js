@@ -140,8 +140,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.4-beta.6',
-      stage: 'GivHome 4.2.4-beta.6'
+      version: '4.2.4-beta.7',
+      stage: 'GivHome 4.2.4-beta.7'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -3149,7 +3149,7 @@ class GivHomeModbusPlatform {
   updateIogQualification(nowMs) {
     const observation=this.octopusState.observation;
     const a=this.marstekAioEvidence;
-    const ct={includesEv:this.config.iogCtIncludesEv===true,excludesBatteryCharging:this.config.iogCtExcludesBatteryCharging===true,measuredAtMs:a?.observedAtMs,loadW:a?.householdLoadW};
+    const ct=require('./lib/iog-supporting-load').supportingLoad({nowMs,aio:a,includesEv:this.config.iogCtIncludesEv===true,devices:this.config.marstekDevices||[],entries:this.marstek?.entries,localApi:this.marstek?.venusTransport==='local-api',acDischargeSign:this.config.marstekAcDischargeSign});
     const enabled=this.config.enableIogEvidenceMvp===true && this.applianceControl.features.homeBatteryProtectionDuringSmartSlots;
     const blocked=Boolean(this.emergencyHeld() || this.emergencyInFlight || this.config.marstekAutomationHold || !this.applianceControl.masterGateSatisfied);
     const result=require('./lib/iog-qualification').evaluate({nowMs,enabled,blocked,dispatches:observation?.dispatches,reading:observation?.suspended || observation?.status!=='SMART_CONTROL_IN_PROGRESS'?null:observation?.reading,ct,previous:this.octopusState.qualifiedRecord,graceMinutes:this.applianceControl.graceMinutes});
@@ -3160,6 +3160,7 @@ class GivHomeModbusPlatform {
     }
     this.octopusState.qualification=result;
     const signature=JSON.stringify({active:result.active,reason:result.reason,endMs:result.endMs});
+    if(signature!==this.iogQualificationSignature)this.log.warn('GivHome IOG supporting load evidence: %s',JSON.stringify({reason:ct.reason,rawLoadW:ct.rawLoadW,venusChargeW:ct.venusChargeW,adjustedLoadW:ct.loadW,measuredAtMs:ct.measuredAtMs}));
     if(signature!==this.iogQualificationSignature){this.iogQualificationSignature=signature;this.log.warn('GivHome IOG qualification evidence: %s',signature);}
     return result;
   }

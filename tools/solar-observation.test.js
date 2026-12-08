@@ -208,9 +208,9 @@ test('retention and small hard quota account temporary and previous model files'
 });
 test('observer graph has only local built-ins, and runs with network functions trapped', async t => {
   const allowed = new Set(['node:fs', 'node:path', 'node:crypto', 'node:perf_hooks']);
-  for (const file of ['solar-observation.js', 'solar-observation-store.js', 'solar-observation-forecast.js']) {
+  for (const file of ['solar-observation.js', 'solar-observation-store.js', 'solar-observation-forecast.js', 'solar-collector-review.js']) {
     const source = await io.readFile(path.join(__dirname, '..', 'lib', file), 'utf8');
-    for (const match of source.matchAll(/require\(['"]([^'"]+)['"]\)/g)) assert.ok(allowed.has(match[1]) || match[1] === './solar-observation-store', match[1]);
+    for (const match of source.matchAll(/require\(['"]([^'"]+)['"]\)/g)) assert.ok(allowed.has(match[1]) || ['./solar-observation-store','./solar-collector-review'].includes(match[1]), match[1]);
     assert.doesNotMatch(source, /\bfetch\s*\(|https?:\/\//);
   }
   const original = global.fetch; global.fetch = () => { throw new Error('unexpected network'); };
@@ -408,3 +408,5 @@ test('omitted local-learning setting starts one bounded observer; explicit false
   disabled.startSolarObservation(); assert.equal(disabled.solarObservation, undefined);
   assert.deepEqual(await io.readFile(path.join(directory, 'givhome-solar-observation/model.json')), saved);
 });
+
+ test('file-count pressure retains forecast vintages ahead of minute detail',async t=>{const h=await harness(t,{storeOptions:{limits:{files:12}}});h.observer.store.enqueue('forecast',{kind:'forecast',issuedAt:h.now(),date:'2026-11-02',kwh:2});await h.observer.checkpoint();for(let i=0;i<20;i++){h.observer.store.enqueue('minute',{kind:'minute',start:h.now()+i*60000,kwh:[0,0]});await h.observer.checkpoint();}assert.equal((await records(h.directory,'forecast')).length,1);assert.ok(h.observer.store.files.size<=12);});

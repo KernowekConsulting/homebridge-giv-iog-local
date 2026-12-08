@@ -1,6 +1,6 @@
 {
   "name": "homebridge-giv-iog-local",
-  "version": "4.2.4-beta.6",
+  "version": "4.2.4-beta.7",
   "description": "Direct local GivEnergy integration for Homebridge with Apple Home telemetry and control, Intelligent Octopus Go, Flux and Agile export intelligence, Eve Energy history and Predicted Solar.",
   "main": "index.js",
   "license": "GPL-3.0-or-later",
@@ -69,7 +69,7 @@
     "test:reliability": "node --test tools/reliability-runtime.test.js tools/reliability-udp-journey.test.js",
     "test:recovery": "node --test tools/stop-episode-recovery.test.js",
     "test:gateway-transport": "node --test tools/gateway-persistent.test.js",
-    "test:iog-evidence": "TZ=Europe/London node --test tools/iog-qualification.test.js"
+    "test:iog-evidence": "TZ=Europe/London node --test tools/iog-qualification.test.js && node --test tools/iog-supporting-load.test.js && TZ=Europe/London node --test tools/solar-collector-review.test.js"
   },
   "files": [
     "index.js",

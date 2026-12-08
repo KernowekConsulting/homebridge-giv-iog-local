@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.2.4-beta.7
+
+- Preserve bounded daily solar forecast-versus-observed evidence across upgrades and prioritise forecast/half-hour retention over minute detail.
+- Add build gates for Solar collector telemetry and forecast wiring; daily comparisons remain observational, with no automatic corrections.
+
+- Subtract fresh, measured Venus AC charging power from Home/Load before checking EV load.
+- Remove the manual home-battery exclusion confirmation; stale or unavailable Venus readings prevent new qualification.
+- Log raw, subtracted and adjusted supporting-load evidence.
+
 ## 4.2.4-beta.6
 
 - Clarify the IOG enable switch, GivEnergy Home/Load confirmations and optional Octopus device selection.
