@@ -1,12 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- Record bounded, redacted GraphQL error paths and missing/null Octopus response fields.
-- Distinguish transport, HTTP, JSON and supplier GraphQL failures; correlate response and failure records.
-- Stop classifying successful Octopus responses as Flight Recorder errors merely because they include `errorCount: 0`.
-- Keep rejection of errored/partial responses and all battery-control rules unchanged.
-
 ## 4.2.4-beta.8
 
 - Remove the dependency on fresh Venus readings for IOG qualification.
