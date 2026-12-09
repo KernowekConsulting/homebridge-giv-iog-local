@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {GivHomeModbusPlatform:P}=require('../index');
 const {ShadowService}=require('../lib/marstek/shadow-service');
 for(const enabled of [false,true])test('existing AIO poll supplies observation fields without another read; Marstek='+enabled,()=>{
- let published=0;const p={config:{marstekIntegrationEnabled:enabled},inverterSerial:'CH2344G083',health:{consecutiveFailures:0,totalPolls:0},updateAccessories:()=>{published++;return {attempts:1};},beta9PerfNowMs:()=>0,observeSolarTelemetry(){},log:{info(){}}};
+ let published=0;const p={requestIogEvidenceReconciliation:P.prototype.requestIogEvidenceReconciliation,config:{marstekIntegrationEnabled:enabled},inverterSerial:'CH2344G083',health:{consecutiveFailures:0,totalPolls:0},updateAccessories:()=>{published++;return {attempts:1};},beta9PerfNowMs:()=>0,observeSolarTelemetry(){},log:{info(){}}};
  const m={socPercent:80,batterySignedPowerW:450,gridExportPowerW:30,gridImportPowerW:0,gridRawPowerW:30,pvPowerW:200,loadPowerW:620};
  P.prototype.handlePollSuccess.call(p,{response:{inverterSerial:'CH2344G083'},model:m,observedAtMs:1000,durationMs:250});
  assert.equal(published,1);assert.equal(p.latestModel,m);assert.deepEqual(p.marstekAioEvidence,{observedAtMs:1000,identityVerified:true,serial:'CH2344G083',socPercent:80,acDischargeW:450,gridExportW:30,gridImportW:0,gridRawPowerW:30,solarW:200,householdLoadW:620});
