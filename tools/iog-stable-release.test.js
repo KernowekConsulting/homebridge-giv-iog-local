@@ -8,10 +8,11 @@ test('stable IOG promotion requires owner approval, matching evidence, guarded d
  assert.equal(publicationDecision(input,true).allowed,false);
  for(const mutate of [
   x=>x.runtimeSha256='different',x=>x.pkg.publishConfig.tag='beta',
-  x=>{x.pkg.version=x.record.version=x.record.stableReadiness.version='4.2.5';},
+  x=>{x.pkg.version=x.record.version=x.record.stableReadiness.version='4.2.6';},
   x=>x.record.stableReadiness.authorisedOn='2026-12-10',
   x=>x.record.stableReadiness.physicalControlValidationClaimed=true,
   x=>x.record.simulationValidation.iogJourneyCases=0,
+  x=>x.record.simulationValidation.iogTimingCases=0,
   x=>x.record.simulationValidation.node22Passed=false,
   x=>x.record.simulationValidation.packedPassed=false,
   x=>x.schema.schema.properties.enableIogEvidenceMvp.default=true,

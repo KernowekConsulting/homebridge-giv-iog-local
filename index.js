@@ -140,8 +140,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.4',
-      stage: 'GivHome 4.2.4'
+      version: '4.2.5',
+      stage: 'GivHome 4.2.5'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -386,7 +386,7 @@ class GivHomeModbusPlatform {
     this.marstekAioSession = new (require('./lib/marstek/aio-session').AioSession)(this,{qualified:loopbackControl,onFault:error=>{this.log.error('[Marstek] AIO restoration failed: %s',error.message);this.sitePreview.authority?.hold('aio-stop-unconfirmed');this.sitePreview.state?.cancel();this.sitePreview.refresh();void this.marstek.controlSession?.revoke();}});
     this.sitePreview = new (require('./lib/marstek/site-homebridge').SiteHomebridge)(this.log, api, {...this.config,marstekTimedApi:venusTransport==='local-api'}, {exportConfirmed:intent=>this.marstekAioSession.exportConfirmed(intent),canControl:()=>this.marstek?.isControlReady(),aioEvidenceProvider:()=>{let gateway;try{gateway=this.marstek?.gatewayFeed?.snapshot();}catch{}return {gateway,nowMs:Date.now(),context:{aioEvidence:this.marstekAioEvidence?{...this.marstekAioEvidence,singleAio:this.marstek?.gatewayFeed?.knownCount===1}:null}};},onRefresh:()=>{this.publishCombinedBatteryLevel();this.refreshTimedSiteTiles();},canRecover:()=>this.marstekAioSession.canRecover(),onInvalidate:(options={})=>{if(this.marstek?.controlSession) void this.marstek.controlSession.revoke();if(options.preserveNative)void this.marstekAioSession.holdForTelemetry().catch(error=>this.marstekAioSession.onFault(error));else void this.marstekAioSession.revoke().catch(error=>this.marstekAioSession.onFault(error));}});
     this.marstek = new MarstekHomebridge(this.log, api, this.config, { venusTransport,isPlanValid:plan=>plan?.authorityGeneration===this.sitePreview.authority?.state.generation&&!this.sitePreview.authority?.state.hold, contextProvider: nowMs => this.marstekPolicyContext(nowMs), onControlFault:async reason=>{if(this.sitePreview.authority){this.sitePreview.authority.hold(reason);this.sitePreview.state.cancel();this.sitePreview.refresh();}await this.marstekAioSession.revoke();},onCommissioned:success=>{if(success&&this.sitePreview.authority?.state.hold==='commissioning'){this.sitePreview.authority.begin('commissioning-complete',Date.now());this.sitePreview.authority.finish();}},onCommissioning:async()=>{if(this.sitePreview.authority){this.sitePreview.authority.hold('commissioning');this.sitePreview.state.cancel();this.sitePreview.refresh();}await this.marstekAioSession.revoke();},onObservation:sample=>this.sitePreview.observe(sample),onUnavailable:()=>{this.sitePreview.resetContinuity();if(this.sitePreview.state?.intent){this.sitePreview.pauseIntent('telemetry-unavailable');return this.marstekAioSession.holdForTelemetry();}return this.marstekAioSession.revoke();}, onSample: async sample => {const plan=this.sitePreview.sample(sample);if(plan){this.marstekAioSession.qualified=this.marstek.isControlReady();const generation=this.sitePreview.authority.state.generation;void this.marstekAioSession.apply(plan,sample,this.sitePreview.state?.intent).catch(error=>{if(generation!==this.sitePreview.authority.state.generation)return;this.log.error('[Marstek] AIO action failed: %s',error.message);this.sitePreview.authority.hold(error.code==='AIO_STOP_UNCONFIRMED'?'aio-stop-unconfirmed':'aio-control-fault');this.sitePreview.state.cancel();this.sitePreview.refresh();void this.marstek.controlSession?.revoke();});if(generation!==this.sitePreview.authority.state.generation)return {...plan,venusW:0,leaseUntilMs:0};return {...plan,venusW:this.sitePreview.state.intent?.mode==='export'&&plan.aioW>0&&!this.marstekAioSession.exportConfirmed(this.sitePreview.state.intent)?0:plan.venusW,authorityGeneration:generation};}return plan;} });
-    api.on('shutdown', () => {this.marstek.stop();this.sitePreview.stop();void this.marstekAioSession.revoke().catch(error=>this.marstekAioSession.onFault(error));});
+    api.on('shutdown', () => {this.stopIogTiming();this.marstek.stop();this.sitePreview.stop();void this.marstekAioSession.revoke().catch(error=>this.marstekAioSession.onFault(error));});
 
     api.on('didFinishLaunching', () => {
       this.didFinishLaunching();
@@ -3134,6 +3134,7 @@ class GivHomeModbusPlatform {
 
   startApplianceAutomationLoops() {
     if (this.applianceAutomationTimer) return;
+    this.scheduleIogChargeDeadline();
     if (this.applianceControl.features.octopusSmartWindows) {
       this.pollOctopusDispatches(true).catch((err) => this.log.warn('Intelligent Octopus Go initial poll failed: %s', err && err.message ? err.message : String(err)));
     }
@@ -3206,7 +3207,7 @@ class GivHomeModbusPlatform {
       const windows = renderDispatchWindowsForLog(dispatches);
       const state = getMergedCheapState(pollNow, dispatches, this.applianceControl, this.octopusState);
       this.log.warn('GivHome evidence Intelligent Octopus Go poll ok: dispatchCount=%s windows=%s smartActive=%s graceActive=%s protectedUntil=%s nextWindow=%s gracePolicy=qualified-half-hour-only normalDispatchEndExtended=no networkCalls=yes automaticMutationPath=%s', dispatches.length, windows || 'none', state.smartActive ? 'yes' : 'no', state.graceActive ? 'yes' : 'no', state.protectedEnd ? dateToDisplayHmm(state.protectedEnd) : 'none', renderSingleDispatchWindowForLog(state.nextDispatchStart, state.nextDispatchEnd) || 'none', this.applianceControl.automaticMutationPath);
-      if(this.health?.state==='online'){const reconcile=()=>this.applyApplianceAutomation();void Promise.resolve(this.applianceAutomationInFlight).then(reconcile,reconcile).catch(()=>this.log.warn('GivHome IOG evidence reconciliation deferred'));}
+      await this.requestIogEvidenceReconciliation();
     } catch (err) {
       this.octopusState.lastPollMs = nowMs;
       this.octopusState.lastPollOk = false;
@@ -3315,7 +3316,7 @@ class GivHomeModbusPlatform {
     const overnightEnd = cheapState.fallbackWindowEnd;
     const hasWindowEnd = overnightEnd instanceof Date && !Number.isNaN(overnightEnd.getTime());
     const iogProtectedEnd = cheapState.protectedEnd instanceof Date && !Number.isNaN(cheapState.protectedEnd.getTime()) ? cheapState.protectedEnd : null;
-    const smartProtectionActive = Boolean(this.applianceControl.features.homeBatteryProtectionDuringSmartSlots && cheapState.smartActive && iogProtectedEnd && !this.occurrenceStopped('Intelligent Octopus Go Home Battery Protection', now, iogProtectedEnd));
+    const smartProtectionActive = Boolean(this.applianceControl.features.homeBatteryProtectionDuringSmartSlots && cheapState.smartActive && iogProtectedEnd && (this.applianceControl.iogHomeBatteryProtectionMode !== 'charge' || this.iogChargeTimeAvailable(iogProtectedEnd.getTime(), now.getTime())) && !this.occurrenceStopped('Intelligent Octopus Go Home Battery Protection', now, iogProtectedEnd));
     const cheapOvernightWindowConfigured = Boolean(this.applianceControl.features.cheapOvernightCharging && cheapState.fallbackActive);
     const cheapOvernightOwnsWindow = cheapOvernightWindowConfigured && !this.occurrenceStopped('Cheap Overnight', now, overnightEnd);
     const overnightTopUpAllowed = cheapOvernightOwnsWindow && hasWindowEnd &&
@@ -3457,8 +3458,9 @@ class GivHomeModbusPlatform {
       this.log.warn('GivHome evidence Intelligent Octopus Go protection decision: trigger=%s protectionMode=%s smartActive=%s graceActive=%s soc=%s targetSoc=%s batteryDischargeW=%s loadW=%s protectedUntil=%s previousProtectedUntil=%s willQueue=yes reason=continuous-enforcement automaticMutationPath=%s', trigger, protectionModeText, cheapState.smartActive ? 'yes' : 'no', cheapState.graceActive ? 'yes' : 'no', model.socPercent, this.applianceControl.iogChargeTargetSoc ?? 100, batteryDischargeW, evSizedLoadW, iogProtectedEnd ? dateToDisplayHmm(iogProtectedEnd) : 'none', this.autoChargeProtectedUntilMs ? dateToDisplayHmm(new Date(this.autoChargeProtectedUntilMs)) : 'none', this.applianceControl.automaticMutationPath);
       if (protectionMode === 'charge') {
         const chargeAuthority = () => {
-          const current = getMergedCheapState(new Date(), this.octopusState.dispatches, this.applianceControl, this.octopusState);
-          return current.smartActive && current.protectedEnd?.getTime() === iogProtectedEnd.getTime();
+          this.updateIogQualification(Date.now());
+          const refreshed = getMergedCheapState(new Date(), this.octopusState.dispatches, this.applianceControl, this.octopusState);
+          return refreshed.smartActive && refreshed.protectedEnd?.getTime() === iogProtectedEnd.getTime() && this.iogChargeTimeAvailable(iogProtectedEnd.getTime());
         };
         const started = await this.withManualChargeTransportGate('GivHome evidence smart-slot home-battery protection charge-mode enforce', async () => {
           if (!chargeAuthority()) return false;
@@ -4841,6 +4843,7 @@ class GivHomeModbusPlatform {
     const publishDurationMs = this.beta9PerfNowMs() - publishStarted;
     try { this.observeSolarTelemetry(model); } catch { /* Learning must never change poll success. */ }
     this.log.info('[Beta9Perf] poll modbusMs=%s publishMs=%s characteristicUpdates=%s', durationMs, publishDurationMs.toFixed(1), publishStats?.attempts ?? 'unknown');
+    this.requestIogEvidenceReconciliation();
 
     if (this.advancedDiagnostics || previousFailures > 0) {
       this.log.info(
@@ -5113,6 +5116,7 @@ function roundOneDecimalPlace(value) {
 
 Object.assign(GivHomeModbusPlatform.prototype, require('./lib/beta-controls'));
 Object.assign(GivHomeModbusPlatform.prototype, require('./lib/control-lifecycle'));
+Object.assign(GivHomeModbusPlatform.prototype, require('./lib/iog-timing'));
 Object.assign(GivHomeModbusPlatform.prototype, require('./lib/emergency-lifecycle'));
 Object.assign(GivHomeModbusPlatform.prototype, require('./lib/solar-observation-platform'));
 

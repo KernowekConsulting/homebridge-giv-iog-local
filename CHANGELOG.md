@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.2.5
+
+- Re-evaluate IOG promptly when a fresh Home/Load reading arrives, without waiting for another Octopus poll. Preserve the existing charging, cap and freshness checks.
+- Begin owned IOG charge cleanup 30 seconds before qualification ends, allowing time for identity, ownership and readback checks. Prevent new IOG charge starts during this margin; retry uncertain cleanup and restore its timer after restart. Cheap Overnight retains its own control.
+
 ## 4.2.4
 
 - **Action required:** additional IOG home-battery control is off by default. Review your IOG settings, Cheap Overnight hours and targets after updating.

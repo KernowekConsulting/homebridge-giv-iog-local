@@ -1,6 +1,6 @@
 ACTION REQUIRED — please review your IOG settings
 
-GivHome 4.2.4
+GivHome 4.2.5
 
 Why we are making this change
 
@@ -23,5 +23,11 @@ The new GivHome checks look for a smart charging slot, a recent Octopus reading 
 If charging has qualified a half-hour, grace can keep the selected battery behaviour active until that half-hour ends, subject to your grace setting. The next half-hour must qualify separately. Emergency Stop takes priority.
 
 Cheap Overnight continues under its own settings. The default Octopus polling interval remains 120 seconds; your saved interval is preserved.
+
+Small improvements in 4.2.5
+
+- GivHome rechecks charging as soon as a fresh supporting Home/Load reading arrives. It no longer waits for another Octopus poll to use that reading. All existing checks remain in place.
+- IOG battery-charge cleanup begins 30 seconds before the qualified end, allowing time to stop and verify the inverter before the next half-hour. Battery charging may therefore finish slightly early. An unresponsive inverter can still delay stopping.
+- The cutoff timer is restored after a restart, and uncertain cleanup is retried. Cheap Overnight continues under its own settings.
 
 This software does not guarantee a discounted household rate.

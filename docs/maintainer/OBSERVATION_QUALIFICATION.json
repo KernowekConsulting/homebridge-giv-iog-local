@@ -1,14 +1,14 @@
 {
-  "version": "4.2.4",
+  "version": "4.2.5",
   "status": "release-validated",
-  "runtimeSha256": "8bac2b7f0b1fd3c5ae71815f18da116f96f9ecff8b852b63c788bbe0c372cab2",
-  "evidence": "docs/maintainer/VALIDATION_4.2.4.md",
+  "runtimeSha256": "e89a471eab75e2f9ab51841ef62cb900cfcca71f61c99aa1ad17fa48c88e13d4",
+  "evidence": "docs/maintainer/VALIDATION_4.2.5.md",
   "stableReadiness": {
-    "version": "4.2.4",
+    "version": "4.2.5",
     "authorisedBy": "project owner",
     "authorisedOn": "2026-12-09",
     "channel": "stable",
-    "scope": "iog-safety-and-solar-local-learning",
+    "scope": "iog-activation-and-deadline-safety",
     "commissioningRequired": true,
     "physicalControlValidationClaimed": false,
     "resourceBudgetsClaimed": false
@@ -20,7 +20,8 @@
     "networkIsolationPassed": true,
     "iogJourneyCases": 44,
     "node22Passed": true,
-    "node24Passed": true
+    "node24Passed": true,
+    "iogTimingCases": 14
   },
   "networkIsolationPassed": true,
   "faultAndRetentionPassed": true

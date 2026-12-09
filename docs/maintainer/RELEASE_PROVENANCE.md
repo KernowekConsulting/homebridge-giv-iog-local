@@ -1,5 +1,9 @@
 # Release provenance
 
+## 4.2.5 timing correction
+
+Derived from stable tag v4.2.4 (7043c80e53e8c1e3a0146d8ef51cba3fa633dc72). The owner authorised 4.2.5 publication on 9 December 2026. Changes add prompt IOG reconciliation on fresh Home/Load telemetry and an owned charge-stop deadline with a 30-second cleanup margin. See [validation](VALIDATION_4.2.5.md). Publication does not install this build on the owner’s Pi.
+
 ## 4.0.1 private trial
 
 Public 4.0.1 promotes the privately tested `.2` correction, derived from the exact npm-published `homebridge-giv-iog-local@4.0.0` tarball. Baseline tarball SHA-256: `198e3f57c002409faf318c5dbe425982edfd8e67af03604d4bbfa9e6bebbd180`. Before the first trial installation on 2026-10-10, all 42 stable baseline files matched the Pi byte-for-byte. The `.2` installation checked all 54 files of the preceding `.1` baseline. All 54 deployed `.2` files subsequently matched the audited source. Public source is committed on a branch based on the published v4.0.0 tag, not the legacy v3 default branch.

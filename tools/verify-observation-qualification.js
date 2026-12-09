@@ -70,14 +70,15 @@ function publicationDecision({ record, pkg, runtimeSha256, schema, foundation },
     && approval?.physicalValidationClaimed === false && approval?.commissioningRequired === true
     && schema?.schema?.properties?.marstekIntegrationEnabled?.default === false
     && (!['4.2.4-beta.5','4.2.4-beta.6','4.2.4-beta.7','4.2.4-beta.8','4.2.4-beta.9'].includes(pkg.version) || schema?.schema?.properties?.enableIogEvidenceMvp?.default === false);
-  const iogStable = !allowBeta && pkg.version === '4.2.4' && pkg.publishConfig?.tag === 'latest'
+  const iogStable = !allowBeta && ['4.2.4', '4.2.5'].includes(pkg.version) && pkg.publishConfig?.tag === 'latest'
     && record.status === 'release-validated' && readiness?.version === pkg.version
     && readiness?.authorisedBy === 'project owner' && readiness?.authorisedOn === '2026-12-09'
-    && readiness?.channel === 'stable' && readiness?.scope === 'iog-safety-and-solar-local-learning'
+    && readiness?.channel === 'stable' && readiness?.scope === (pkg.version === '4.2.5' ? 'iog-activation-and-deadline-safety' : 'iog-safety-and-solar-local-learning')
     && readiness?.physicalControlValidationClaimed === false && readiness?.resourceBudgetsClaimed === false
     && readiness?.commissioningRequired === true
     && simulation?.sourcePassed === true && simulation?.packedPassed === true
     && simulation?.nativeHapPassed === true && simulation?.networkIsolationPassed === true
+    && (pkg.version !== '4.2.5' || simulation?.iogTimingCases >= 14)
     && simulation?.iogJourneyCases === 44 && simulation?.node22Passed === true && simulation?.node24Passed === true
     && schema?.schema?.properties?.enableIogEvidenceMvp?.default === false
     && schema?.schema?.properties?.marstekIntegrationEnabled?.default === false && optionalFoundation;
@@ -89,7 +90,7 @@ function main() {
   const files = ['index.js', 'config.schema.json', 'package.json',
     ...fs.readdirSync(path.join(root, 'lib')).filter(n => n.endsWith('.js')).map(n => `lib/${n}`),
     ...fs.readdirSync(path.join(root, 'homebridge-ui/public')).filter(n => /\.(?:html|js)$/.test(n)).map(n => `homebridge-ui/public/${n}`)].sort();
-  if(['4.2.4','4.2.4-beta.1','4.2.4-beta.2','4.2.4-beta.3','4.2.4-beta.4','4.2.4-beta.5','4.2.4-beta.6','4.2.4-beta.7','4.2.4-beta.8','4.2.4-beta.9','4.2.3','4.2.3-beta.8','4.2.2','4.2.1','4.2.0','4.2.0-beta.1','4.2.0-beta.2','4.2.0-beta.7'].includes(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).version)){const walk=dir=>fs.readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):/\.(js|html)$/.test(e.name)?[dir+'/'+e.name]:[]);files.splice(0,files.length,...new Set(['index.js','config.schema.json','package.json','tools/verify-observation-qualification.js',...walk('lib'),...walk('homebridge-ui')]));files.sort();}
+  if(['4.2.5','4.2.4','4.2.4-beta.1','4.2.4-beta.2','4.2.4-beta.3','4.2.4-beta.4','4.2.4-beta.5','4.2.4-beta.6','4.2.4-beta.7','4.2.4-beta.8','4.2.4-beta.9','4.2.3','4.2.3-beta.8','4.2.2','4.2.1','4.2.0','4.2.0-beta.1','4.2.0-beta.2','4.2.0-beta.7'].includes(JSON.parse(fs.readFileSync(path.join(root,'package.json'))).version)){const walk=dir=>fs.readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):/\.(js|html)$/.test(e.name)?[dir+'/'+e.name]:[]);files.splice(0,files.length,...new Set(['index.js','config.schema.json','package.json','tools/verify-observation-qualification.js',...walk('lib'),...walk('homebridge-ui')]));files.sort();}
   const digest = crypto.createHash('sha256');
   for (const file of files) { digest.update(file + '\0'); digest.update(fs.readFileSync(path.join(root, file))); }
   const runtimeSha256 = digest.digest('hex');
@@ -107,7 +108,7 @@ function main() {
     : ['4.2.4-beta.1','4.2.4-beta.2','4.2.4-beta.3','4.2.4-beta.4','4.2.4-beta.5','4.2.4-beta.6','4.2.4-beta.7','4.2.4-beta.8','4.2.4-beta.9'].includes(pkg.version) ? 'PASS version-scoped beta validation record; physical validation is not claimed.'
     : ['4.1.2', '4.1.3'].includes(pkg.version)
       ? `PASS simulation-validated ${pkg.version} control patch; physical validation and formal resource budgets are not claimed.`
-      : ['4.2.0', '4.2.1', '4.2.2', '4.2.3', '4.2.4'].includes(pkg.version) ? `PASS owner-authorised ${pkg.version} stable release record; formal paired resource budgets are not claimed.`
+      : ['4.2.0', '4.2.1', '4.2.2', '4.2.3', '4.2.4', '4.2.5'].includes(pkg.version) ? `PASS owner-authorised ${pkg.version} stable release record; formal paired resource budgets are not claimed.`
       : pkg.version === '4.1.1'
       ? 'PASS field-observed 4.1.1 stable readiness; formal paired resource budgets are not claimed.'
       : ['4.2.0-beta.1','4.2.0-beta.2','4.2.0-beta.7'].includes(pkg.version) ? 'PASS owner-authorised Marstek beta; unattended field qualification and resource budgets are not claimed.' : 'PASS owner-authorised beta.10 publication; formal resource budgets remain unmeasured.');
