@@ -11,6 +11,8 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      TZ: Europe/London
     strategy:
       matrix:
         node: [22, 24]
