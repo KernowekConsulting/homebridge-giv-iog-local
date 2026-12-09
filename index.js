@@ -140,8 +140,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.4-beta.8',
-      stage: 'GivHome 4.2.4-beta.8'
+      version: '4.2.4-beta.9',
+      stage: 'GivHome 4.2.4-beta.9'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -3152,7 +3152,7 @@ class GivHomeModbusPlatform {
     const ct=require('./lib/iog-supporting-load').supportingLoad({nowMs,aio:a,includesEv:this.config.iogCtIncludesEv===true});
     const enabled=this.config.enableIogEvidenceMvp===true && this.applianceControl.features.homeBatteryProtectionDuringSmartSlots;
     const blocked=Boolean(this.emergencyHeld() || this.emergencyInFlight || this.config.marstekAutomationHold || !this.applianceControl.masterGateSatisfied);
-    const result=require('./lib/iog-qualification').evaluate({nowMs,enabled,blocked,dispatches:observation?.dispatches,reading:observation?.suspended || observation?.status!=='SMART_CONTROL_IN_PROGRESS'?null:observation?.reading,ct,previous:this.octopusState.qualifiedRecord,graceMinutes:this.applianceControl.graceMinutes});
+    const result=require('./lib/iog-qualification').evaluate({nowMs,enabled,blocked,dispatches:observation?.dispatches,reading:observation?.suspended || observation?.status!=='SMART_CONTROL_IN_PROGRESS'?null:observation?.reading,ct,cap:this.octopusState.capEvidence,previous:this.octopusState.qualifiedRecord,graceMinutes:this.applianceControl.graceMinutes});
     const old=JSON.stringify(this.octopusState.qualifiedRecord||null),next=JSON.stringify(result.record);
     if(old!==next){
       try {fs.writeFileSync(this.iogQualificationFile+'.tmp',next,{mode:0o600});fs.renameSync(this.iogQualificationFile+'.tmp',this.iogQualificationFile);this.octopusState.qualifiedRecord=result.record;}
@@ -3194,8 +3194,9 @@ class GivHomeModbusPlatform {
       const capture=fields=>this.log.warn('GivHome Kraken message evidence: %s',JSON.stringify(fields));
       const observation=await this.getOctopusIogObservation(token);
       this.octopusState.observation=observation;
+      this.octopusState.capEvidence=require('./lib/iog-cap').observeCap(this.octopusState.capEvidence,observation.capMode,Date.now());
       const dispatches=observation.dispatches.map(d=>({start:new Date(d.startMs),end:new Date(d.endMs)}));
-      capture({operation:'IOG decoded evidence',deviceKind:observation.deviceKind,fieldPresence:observation.fieldPresence,statusFields:observation.statusFields,status:observation.status,suspended:observation.suspended,dispatches:observation.dispatches,reading:{kw:Number.isFinite(observation.reading?.kw)?observation.reading?.kw:null,measuredAtMs:Number.isFinite(observation.reading?.measuredAtMs)?observation.reading?.measuredAtMs:null},retrievedAtMs:Date.now()});
+      capture({operation:'IOG decoded evidence',chargeCap:this.octopusState.capEvidence,deviceKind:observation.deviceKind,fieldPresence:observation.fieldPresence,statusFields:observation.statusFields,status:observation.status,suspended:observation.suspended,dispatches:observation.dispatches,reading:{kw:Number.isFinite(observation.reading?.kw)?observation.reading?.kw:null,measuredAtMs:Number.isFinite(observation.reading?.measuredAtMs)?observation.reading?.measuredAtMs:null},retrievedAtMs:Date.now()});
       this.octopusState.dispatches = dispatches;
       this.octopusState.lastPollMs = nowMs;
       this.octopusState.lastPollOk = true;
@@ -3209,6 +3210,7 @@ class GivHomeModbusPlatform {
     } catch (err) {
       this.octopusState.lastPollMs = nowMs;
       this.octopusState.lastPollOk = false;
+      this.octopusState.capEvidence = null; // A rejected poll cannot establish current cap protection.
       this.octopusState.lastError = err && err.message ? err.message : String(err);
       this.octopusState.token = null;
       throw err;

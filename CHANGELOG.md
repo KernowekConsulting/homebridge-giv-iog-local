@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.2.4-beta.9
+
+- Read Octopus Charge Cap without changing the owner’s EV settings.
+- Require fresh enabled-cap evidence alongside existing EV power, smart-dispatch and Home/Load checks for new bonus battery control.
+- Withhold new bonus control when the cap is off or unavailable because remaining cheap allowance cannot be verified.
+- Wait for a new EV power measurement after cap confirmation or recovery; preserve already-qualified half-hour grace and independent Cheap Overnight charging.
+- Preserve Solar Local Learning and the absence of a Venus telemetry dependency.
+
 ## 4.2.4-beta.8
 
 - Remove the dependency on fresh Venus readings for IOG qualification.

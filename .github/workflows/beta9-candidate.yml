@@ -1,8 +1,8 @@
-name: Beta.8 candidate validation
+name: Beta.9 candidate validation
 
 on:
   push:
-    branches: ['release/v4.0.3-beta-8']
+    branches: ['release/v4.2.4-beta.9']
   workflow_dispatch:
 
 permissions:

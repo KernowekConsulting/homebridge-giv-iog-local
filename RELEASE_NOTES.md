@@ -1,6 +1,6 @@
 # ACTION REQUIRED — please review your IOG settings
 
-GivHome 4.2.4-beta.8
+GivHome 4.2.4-beta.9
 
 ## Why we are making this change
 
@@ -23,6 +23,14 @@ If charging has qualified a half-hour, grace can keep the selected battery behav
 The Flight Log records more of what Octopus tells GivHome, including measurement times and why the checks accept or reject a half-hour. API keys, tokens and account identifiers are not included.
 
 Cheap Overnight continues under its own settings. This beta keeps the Battery Care, AIO and Venus improvements from beta.4. It adds no Wallbox integration and does not take over EV charging. The default Octopus polling interval remains 120 seconds; your saved interval is preserved.
+
+## Charge Cap in beta.9
+
+GivHome now reads Charge Cap from Octopus. It does not change it or control your EV. Outside Cheap Overnight, new bonus battery control requires Charge Cap to be enabled as well as the existing charging checks.
+
+If you turn the cap off for a longer journey, your EV can continue under your Octopus settings. GivHome withholds new bonus battery control because it cannot verify the remaining cheap allowance. This does not mean every cap-disabled slot is expensive.
+
+After cap confirmation or recovery, GivHome waits for a newer EV power measurement. Already-qualified half-hour grace and Cheap Overnight remain independent of this new check.
 
 ## What still needs checking
 

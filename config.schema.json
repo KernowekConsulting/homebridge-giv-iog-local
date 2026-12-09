@@ -1437,7 +1437,7 @@
         "title": "Enable IOG control outside Cheap Overnight",
         "type": "boolean",
         "default": false,
-        "description": "Off by default, including after an update. GivHome requires fresh Octopus EV power and a corresponding GivEnergy Home/Load reading. Confirm below that Home/Load includes the EV charger. Home/Load supports the Octopus EV reading; it does not prove charging on its own. IOG qualification does not depend on fresh Venus readings. Cheap Overnight uses its own settings."
+        "description": "Off by default, including after an update. GivHome requires Octopus Charge Cap to be enabled, fresh EV power and a corresponding GivEnergy Home/Load reading. You control Charge Cap in the Octopus app; GivHome only reads it. With the cap off or unavailable, new bonus battery control is withheld because remaining cheap allowance cannot be verified. Confirm below that Home/Load includes the EV charger. Home/Load supports the Octopus EV reading; it does not prove charging on its own. IOG qualification does not depend on fresh Venus readings. Cheap Overnight uses its own settings."
       },
       "iogCtIncludesEv": {
         "title": "GivEnergy Home/Load includes the EV charger",

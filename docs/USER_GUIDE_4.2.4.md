@@ -20,9 +20,9 @@ Open Homebridge → Plugins → GivHome → Plugin Config → Intelligent Octopu
 
 Enabling the original protection switch alone is not enough. The additional IOG enable switch and the EV measurement confirmation must also be enabled for the new checks to activate battery control. Do not tick a measurement confirmation simply to make the feature run.
 
-## Understand the two Home/Load confirmations
+## Understand the Home/Load confirmation
 
-These refer to the GivEnergy Home/Load reading used by GivHome, not grid import. No terminal access or Pi display is needed to configure them, but you do need to know what your electrical measurement includes.
+This refers to the GivEnergy Home/Load reading used by GivHome, not grid import. No terminal access or Pi display is needed to configure them, but you do need to know what your electrical measurement includes.
 
 **GivEnergy Home/Load includes the EV charger** means the EV charger’s consumption is included in that reading. If the charger is outside the measurement, leave this off.
 
@@ -31,6 +31,16 @@ Home/Load is supporting evidence for Octopus’s reported EV power. It may inclu
 Outside Cheap Overnight, GivHome requires charging qualification before it starts IOG-controlled home-battery charging. A native battery schedule, manual action or another controller can charge independently of GivHome; their consumption is not proof of EV charging. The Octopus checks remain mandatory.
 
 If you are unsure whether Home/Load includes your EV charger, leave that confirmation off and seek help establishing the measurement arrangement.
+
+## Octopus Charge Cap
+
+Charge Cap is your setting in the Octopus app. GivHome reads it and never changes it or prevents your EV from charging.
+
+Outside Cheap Overnight, new IOG battery control requires a fresh reading confirming Charge Cap is enabled, alongside the charging and Home/Load checks. If you disable the cap for a longer journey, GivHome withholds new bonus battery control. Disabling the cap does not immediately make all charging expensive: cheap allowance may remain, but Kraken does not provide a reliable live balance for GivHome to verify.
+
+After startup, re-enabling the cap or recovering from unavailable cap evidence, GivHome waits for an EV power measurement taken after cap confirmation. This can add detection time. A cap setting alone cannot qualify a half-hour.
+
+If a half-hour has already qualified, changing the cap or losing its reading does not extend qualification. The existing grace setting can retain battery behaviour only within that half-hour. The next half-hour must qualify separately. Cheap Overnight continues independently.
 
 ## What happens when you plug in
 
@@ -41,7 +51,7 @@ Plugging in, receiving a scheduled slot and physically charging are separate eve
 - **When charging stops or fresh evidence becomes unavailable:** an already qualified half-hour may retain its selected behaviour under your grace setting.
 - **At the half-hour boundary:** qualification cannot carry into the next half-hour. That half-hour needs its own charging evidence.
 
-A planned slot alone, smart-control status alone or a household power surge alone cannot start the additional battery control. GivHome requires the relevant smart dispatch, Octopus smart control in progress, a fresh positive EV power reading and a corresponding fresh Home/Load reading.
+A planned slot alone, smart-control status alone or a household power surge alone cannot start the additional battery control. GivHome requires the relevant smart dispatch, Octopus smart control in progress, a fresh positive EV power reading, a corresponding fresh Home/Load reading, and fresh enabled-cap evidence.
 
 If the EV is already at its charge limit and does not charge, the scheduled slot alone will not activate home-battery charging. Missing EV telemetry is treated as unavailable evidence; it is not proof of zero EV consumption.
 
