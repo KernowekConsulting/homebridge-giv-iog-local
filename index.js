@@ -140,8 +140,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.4-beta.9',
-      stage: 'GivHome 4.2.4-beta.9'
+      version: '4.2.4',
+      stage: 'GivHome 4.2.4'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;

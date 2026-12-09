@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.2.4
+
+- **Action required:** additional IOG home-battery control is off by default. Review your IOG settings, Cheap Overnight hours and targets after updating.
+- Require a smart dispatch, fresh Octopus EV power and smart-control status, supporting GivEnergy Home/Load, and fresh enabled Charge Cap evidence before new bonus battery control can activate.
+- Read Charge Cap without changing EV settings. With the cap off or unavailable, withhold new bonus control because remaining cheap allowance cannot be verified. Cheap Overnight continues independently.
+- Keep grace within an already-qualified half-hour; require fresh qualification in the next half-hour. Emergency Stop takes priority.
+- Remove the dependency on fresh Venus telemetry for IOG qualification and retire the home-battery exclusion confirmation. Home/Load must include the EV charger.
+- Preserve Solar Local Learning across upgrades, with bounded daily forecast comparisons and clearer handling of missing observations. No automatic forecast corrections are enabled.
+- Improve Battery Care pacing, AIO charge-rate reconciliation, Venus recovery and coordinated battery control. Preserve saved Octopus polling intervals; the default remains 120 seconds.
+- Promote the beta.9 control logic after Node 22/24, packed-package and 44 additional simulated charging journeys passed. Enhanced experimental Octopus diagnostics remain developer-only.
+
 ## 4.2.4-beta.9
 
 - Read Octopus Charge Cap without changing the owner’s EV settings.

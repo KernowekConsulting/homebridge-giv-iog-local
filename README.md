@@ -2,7 +2,7 @@
 
 GivHome brings compatible GivEnergy systems into Apple Home. You can also add a Marstek Venus E 3.0 alongside a compatible GivEnergy All in One and Gateway.
 
-Read the [4.2.0 release notes](RELEASE_NOTES.md) or [set up Marstek Venus E 3.0](docs/MARSTEK_SETUP.md).
+Read the [4.2.4 release notes](RELEASE_NOTES.md) or [set up Marstek Venus E 3.0](docs/MARSTEK_SETUP.md).
 
 It talks locally to the inverter over Modbus TCP, brings Octopus Energy information into the decisions that matter, keeps local energy history and can forecast tomorrow's solar generation.
 
@@ -22,7 +22,9 @@ Those two ideas shaped GivHome v4: **understand what the inverter is really doin
 
 ## Version and installation
 
-This is **4.2.0** of `homebridge-giv-iog-local`. It keeps the established `GivHomeModbus` Homebridge platform alias and existing accessory UUID recipes so an upgrade can reuse cached accessories rather than creating replacements. Read the release notes for Emergency Stop, Solar-Aware Cheap Overnight, action ownership and remaining model/firmware limits.
+**Action required:** review your IOG settings after updating. Additional battery control outside Cheap Overnight is off by default. It requires fresh enabled Charge Cap evidence, actual EV charging evidence and supporting Home/Load. GivHome reads your Octopus setting without changing it. See the [v4.2.4 IOG guide](docs/USER_GUIDE_4.2.4.md).
+
+This is **4.2.4** of `homebridge-giv-iog-local`. It keeps the established `GivHomeModbus` Homebridge platform alias and existing accessory UUID recipes so an upgrade can reuse cached accessories rather than creating replacements. Read the release notes for Emergency Stop, Solar-Aware Cheap Overnight, action ownership and remaining model/firmware limits.
 
 The optional [local learning foundation](docs/SOLAR_OBSERVATION.md) begins observing this installation for future Automatic Solar-Aware Cheap Overnight. It does not choose targets or enable automatic charging. Learning is enabled by default and can be disabled in Plugin Config. Its data stays on your device and is not sent to the developer.
 

@@ -1,6 +1,6 @@
 {
   "name": "homebridge-giv-iog-local",
-  "version": "4.2.4-beta.9",
+  "version": "4.2.4",
   "description": "Direct local GivEnergy integration for Homebridge with Apple Home telemetry and control, Intelligent Octopus Go, Flux and Agile export intelligence, Eve Energy history and Predicted Solar.",
   "main": "index.js",
   "license": "GPL-3.0-or-later",
@@ -41,7 +41,7 @@
     "pack:dry": "npm pack --dry-run",
     "test:observation": "TZ=Europe/London node --test tools/solar-observation.test.js",
     "test:observation:stress": "node --expose-gc tools/solar-observation-stress.js",
-    "prepublishOnly": "node tools/verify-observation-qualification.js --beta-publication && npm test",
+    "prepublishOnly": "node tools/verify-observation-qualification.js && npm test",
     "test:ce-ac": "TZ=Europe/London node --test tools/ce-ac-integrated.test.js tools/control-capabilities.test.js",
     "test:marstek": "node --test tools/marstek.test.js tools/marstek-hap.test.js",
     "marstek:simulate": "node tools/marstek-simulator.js",
@@ -69,7 +69,7 @@
     "test:reliability": "node --test tools/reliability-runtime.test.js tools/reliability-udp-journey.test.js",
     "test:recovery": "node --test tools/stop-episode-recovery.test.js",
     "test:gateway-transport": "node --test tools/gateway-persistent.test.js",
-    "test:iog-evidence": "TZ=Europe/London node --test tools/iog-qualification.test.js tools/iog-cap.test.js && node --test tools/iog-supporting-load.test.js && TZ=Europe/London node --test tools/solar-collector-review.test.js"
+    "test:iog-evidence": "TZ=Europe/London node --test tools/iog-qualification.test.js tools/iog-cap.test.js tools/iog-release-journey.test.js tools/iog-stable-release.test.js && node --test tools/iog-supporting-load.test.js && TZ=Europe/London node --test tools/solar-collector-review.test.js"
   },
   "files": [
     "index.js",
@@ -171,7 +171,9 @@
     "tools/attach-iog-evidence-fixture.js",
     "RELEASE-NOTES-IOG.txt",
     "tools/iog-cap.test.js",
-    "tools/iog-supporting-load.test.js"
+    "tools/iog-supporting-load.test.js",
+    "tools/iog-release-journey.test.js",
+    "tools/iog-stable-release.test.js"
   ],
   "displayName": "GivHome",
   "homepage": "https://homebridge.givhome.kernowekconsulting.co.uk",
@@ -193,6 +195,6 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "beta"
+    "tag": "latest"
   }
 }

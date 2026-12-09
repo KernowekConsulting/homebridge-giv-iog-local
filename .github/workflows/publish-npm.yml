@@ -2,7 +2,7 @@ name: Publish npm
 
 on:
   push:
-    tags: ['v4.2.4-beta.9']
+    tags: ['v4.2.4']
 
 permissions:
   id-token: write
@@ -20,11 +20,12 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
-      - name: Verify beta release
+      - name: Verify stable release
         run: |
           npm install --global npm@11.21.3
-          test "$(node -p 'require("./package.json").version')" = "4.2.4-beta.9"
+          test "$(node -p 'require("./package.json").version')" = "4.2.4"
           test "$(node tools/verify-observation-qualification.js --runtime-hash)" = "$(node -p 'require("./docs/maintainer/OBSERVATION_QUALIFICATION.json").runtimeSha256')"
+          node tools/verify-observation-qualification.js
           npm ci --ignore-scripts
           npm test
           npm run test:hap
@@ -32,14 +33,14 @@ jobs:
       - name: Validate the packed release
         run: |
           npm pack --ignore-scripts
-          sha256sum -c <<< "56ead1c96fb3b8716b87b6cef564c1ee70f9aaa1e1c63a1dc7999a5c650cc810  homebridge-giv-iog-local-4.2.4-beta.9.tgz"
+          sha256sum -c <<< "5932fcd33502dd4dbc6a8908d9bfa2695ac9449ed52d23b7aee5f4503063ea30  homebridge-giv-iog-local-4.2.4.tgz"
           mkdir verified-package
-          tar -xzf homebridge-giv-iog-local-4.2.4-beta.9.tgz -C verified-package
+          tar -xzf homebridge-giv-iog-local-4.2.4.tgz -C verified-package
           ln -s "$PWD/node_modules" verified-package/package/node_modules
           cd verified-package/package
           node tools/verify-release.js
           node tools/verify-release-notes.js
-          TZ=Europe/London node --test tools/iog-qualification.test.js tools/iog-cap.test.js tools/iog-supporting-load.test.js
+          TZ=Europe/London node --test tools/iog-qualification.test.js tools/iog-cap.test.js tools/iog-supporting-load.test.js tools/iog-release-journey.test.js tools/iog-stable-release.test.js
           npm run test:hap
-      - name: Publish beta package with provenance
-        run: npm publish homebridge-giv-iog-local-4.2.4-beta.9.tgz --access public --tag beta --provenance
+      - name: Publish stable package with provenance
+        run: npm publish homebridge-giv-iog-local-4.2.4.tgz --access public --tag latest --provenance
