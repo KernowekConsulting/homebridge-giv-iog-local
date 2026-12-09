@@ -1,0 +1,33 @@
+name: Stable candidate validation
+
+on:
+  push:
+    branches: ['release/v4.2.5']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Europe/London
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Verify release candidate without publishing
+        run: |
+          npm install --global npm@11.21.3
+          npm ci --ignore-scripts
+          node tools/verify-observation-qualification.js
+          npm test
+          npm run test:hap
+          npm audit --audit-level=low
+          npm pack --ignore-scripts
+          sha256sum -c <<< "fad0bd6e05177ce3fc3089f0f48817d17c415beb840c72f586b97f1a6c41c26c  homebridge-giv-iog-local-4.2.5.tgz"
