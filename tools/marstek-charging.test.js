@@ -64,3 +64,18 @@ test('4.1.2 context supplies shared Night Target and separate IOG preferences wi
  platform.config.enableCheapOvernightCharging=false;platform.config.marstekAutomationHold=true;platform.emergencyInFlight=true;
  const held=GivHomeModbusPlatform.prototype.marstekPolicyContext.call(platform,now);assert.equal(held.overnightEnabled,false);assert.equal(held.automationHold,true);assert.equal(held.emergencyStop,true);
 });
+
+
+test('a corrupt Local API diagnostic journal is preserved and starts without replaying a request', t => {
+ const file = path.join(storage(t), 'journal.json');
+ const corrupt = Buffer.alloc(401);
+ fs.writeFileSync(file, corrupt);
+ assert.throws(() => new ShadowJournal(file, 'gw:venus'), SyntaxError);
+ const journal = new ShadowJournal(file, 'gw:venus', { recoverCorrupt: true });
+ assert.deepEqual(fs.readFileSync(journal.quarantinedFile), corrupt);
+ assert.equal(fs.existsSync(file), false);
+ const record = journal.record({ powerW: 0 }, 20000);
+ assert.equal(record.sequence, 1);
+ assert.equal(new ShadowJournal(file, 'gw:venus').sequence, 1);
+ assert.throws(() => new ShadowJournal(file, 'another-gateway', { recoverCorrupt: true }), /identity/);
+});
