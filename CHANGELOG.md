@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.2.6
+
+- Restore Venus control after a damaged diagnostic journal prevents it from starting. Preserve the journal and resume from fresh readings.
+- Retry an unconfirmed Venus stop within a bounded window and verify that output has stopped before resuming Eco.
+
 ## 4.2.5
 
 - Re-evaluate IOG promptly when a fresh Home/Load reading arrives, without waiting for another Octopus poll. Preserve the existing charging, cap and freshness checks.

@@ -1,14 +1,14 @@
 {
-  "version": "4.2.5",
+  "version": "4.2.6",
   "status": "release-validated",
-  "runtimeSha256": "e89a471eab75e2f9ab51841ef62cb900cfcca71f61c99aa1ad17fa48c88e13d4",
-  "evidence": "docs/maintainer/VALIDATION_4.2.5.md",
+  "runtimeSha256": "28f78efff83e256311760b388ee29a3acc05600a8b6c7c2c1acfdab11b1314a0",
+  "evidence": "docs/maintainer/VALIDATION_4.2.6.md",
   "stableReadiness": {
-    "version": "4.2.5",
+    "version": "4.2.6",
     "authorisedBy": "project owner",
-    "authorisedOn": "2026-12-09",
+    "authorisedOn": "2026-12-12",
     "channel": "stable",
-    "scope": "iog-activation-and-deadline-safety",
+    "scope": "venus-control-recovery",
     "commissioningRequired": true,
     "physicalControlValidationClaimed": false,
     "resourceBudgetsClaimed": false
@@ -17,11 +17,8 @@
     "sourcePassed": true,
     "packedPassed": true,
     "nativeHapPassed": true,
-    "networkIsolationPassed": true,
-    "iogJourneyCases": 44,
     "node22Passed": true,
-    "node24Passed": true,
-    "iogTimingCases": 14
+    "node24Passed": true
   },
   "networkIsolationPassed": true,
   "faultAndRetentionPassed": true
