@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.7
+
+- Keep authorised Venus charging through brief Gateway data gaps using fresh, verified meter readings and the configured import limit.
+
 ## 4.2.6
 
 - Restore Venus control after a damaged diagnostic journal prevents it from starting. Preserve the journal and resume from fresh readings.

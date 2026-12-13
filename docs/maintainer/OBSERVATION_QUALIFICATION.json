@@ -1,14 +1,14 @@
 {
-  "version": "4.2.6",
+  "version": "4.2.7",
   "status": "release-validated",
-  "runtimeSha256": "28f78efff83e256311760b388ee29a3acc05600a8b6c7c2c1acfdab11b1314a0",
-  "evidence": "docs/maintainer/VALIDATION_4.2.6.md",
+  "runtimeSha256": "56c7fecc3df31c836bc09c0f00bd875bf113ca71ca908770adf4e3986d305366",
+  "evidence": "docs/maintainer/VALIDATION_4.2.7.md",
   "stableReadiness": {
-    "version": "4.2.6",
+    "version": "4.2.7",
     "authorisedBy": "project owner",
-    "authorisedOn": "2026-12-12",
+    "authorisedOn": "2026-12-13",
     "channel": "stable",
-    "scope": "venus-control-recovery",
+    "scope": "venus-scheduled-charge-meter-continuity",
     "commissioningRequired": true,
     "physicalControlValidationClaimed": false,
     "resourceBudgetsClaimed": false
