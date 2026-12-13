@@ -126,3 +126,60 @@ for(const transport of transports)for(const target of [70,100])test(transport+' 
 for(const transport of transports)test(transport+' Venus loss does not falsely confirm a stop; recovery reconciles before returning to control',async t=>{
  let now=Date.now();const plant=new Plant(transport,()=>now),Session=transport==='api'?require('../lib/marstek/local-api-control-session').LocalApiControlSession:ControlSession;const session=new Session({maxChargeW:2500,maxDischargeW:2500},{qualified:true,client:plant,now:()=>now});t.after(()=>session.close());const s=sample(now),p=new SiteCoordinator(settings).step(s);await session.apply(p,s);assert(plant.output()<0);plant.drop=true;await session.revoke();assert.equal(session.status,'stop-unconfirmed');plant.drop=false;await session.revoke();assert.equal(plant.output(),0);assert.equal(session.uncertain,false);
 });
+
+test('configured import ceiling uses the independent Gateway meter during a topology gap',()=>{
+ const s=sample(),p=new SiteCoordinator({...settings,importLimitW:15900,marginW:200});
+ s.context.localApiTimed=true;
+ assert.equal(p.step(s).reason,'scheduled-import-unavailable-or-limited');
+ s.context.siteImportMeter={observedAtMs:s.nowMs,gridExportW:-7000,source:'gateway'};
+ assert.equal(p.step(s).venusW,-2500);
+ s.context.siteImportMeter.gridExportW=-15000;
+ assert.equal(p.step(s).venusW,-700);
+ s.context.siteImportMeterFault=true;
+ assert.equal(p.step(s).venusW,0);
+ s.context.siteImportMeterFault=false;
+ s.context.siteImportMeter.observedAtMs=s.nowMs-6000;
+ assert.equal(p.step(s).venusW,0);
+ s.context.nightActive=false;
+ assert.notEqual(p.step(s).reason,'scheduled-charge','fresh meter data cannot authorise a new charge');
+});
+
+test('independent meter retains its acquisition time and only falls back to verified single-AIO grid readings',()=>{
+ const now=20000,serial='CH2344G083';
+ const f=new GatewayFeed({serial:'GW2412G068',aioSerial:serial},{now:()=>now,client:{},assumeSingleAio:true});
+ f.meterSample={observedAtMs:now-2000,values:[58536]};
+ const a={serial,observedAtMs:now-3000,identityVerified:true,singleAio:true,socPercent:65,
+  acDischargeW:-6000,gridExportW:0,gridImportW:7100,householdLoadW:1100,solarW:0};
+ assert.deepEqual(f.importMeter(a),{source:'gateway',observedAtMs:now-2000,gridExportW:-7000});
+ f.meterSample.observedAtMs=now-6000;
+ assert.deepEqual(f.importMeter(a),{source:'aio',observedAtMs:now-3000,gridExportW:-7100});
+ assert.equal(f.importMeter({...a,serial:'different'}),null);
+ assert.equal(f.importMeter({...a,observedAtMs:now-10000}),null);
+ f.identityFault=true;
+ assert.equal(f.importMeter(a),null);
+});
+
+test('timed Venus charge rechecks import headroom just before sending and keeps the original deadline',async()=>{
+ const {LocalApiControlSession}=require('../lib/marstek/local-api-control-session');
+ const s=sample();Object.assign(s.context,{localApiTimed:true,nightEndAtMs:s.nowMs+25000,
+  siteImportMeter:{observedAtMs:s.nowMs,gridExportW:-7000,source:'gateway'}});
+ const plan=new SiteCoordinator({...settings,importLimitW:15900}).step(s);
+ const writes=[];
+ const c=new LocalApiControlSession({maxChargeW:2500},
+  {qualified:true,now:()=>s.nowMs,currentContext:()=>s.context,
+   client:{setTimedPower(){},getMode(){},close(){}}});
+ c.timed.set=async (power,end,{valid})=>{
+  assert(valid());
+  s.context.siteImportMeter.gridExportW=-15800;
+  assert.equal(valid(),false,'new evidence must revoke a queued write');
+  s.context.siteImportMeter.gridExportW=-7000;
+  assert(valid());
+  writes.push([power,end]);
+  return {status:'effect-confirmed'};
+ };
+ c.timed.stop=async()=>({observedW:0});
+ try{
+  await c.apply(plan,s);
+  assert.deepEqual(writes,[[-2500,s.context.nightEndAtMs]]);
+ } finally {await c.close();}
+});
