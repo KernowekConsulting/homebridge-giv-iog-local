@@ -72,3 +72,52 @@ test('real poll succeeds while Free API stalls or fails, no credential leakage',
  await new Promise(res=>setImmediate(res));
  assert.equal(JSON.stringify(p.octopusState),before);
 });
+test('sanitised diagnostics identify bad evidence and invalidate a previous event',async()=>{
+ for(const [reason,reply] of [
+  ['graphql',()=>Response.json({...body(),errors:[{message:'sensitive',extensions:{errorCode:'KT-CT-4339'}},{extensions:{errorCode:'sensitive'}}]})],
+  ['campaign-unconfirmed',()=>Response.json({data:{savingSessions:{account:{hasJoinedCampaign:false}}}})],
+  ['meter-unconfirmed',()=>Response.json({data:{savingSessions:{account:{hasJoinedCampaign:true}}}})],
+  ['ambiguous-event',()=>Response.json(body([event,event]))],
+  ['invalid-event-time',()=>Response.json(body([{...event,endAt:'sensitive'}]))],
+  ['account-missing',()=>Response.json({})],
+  ['http',()=>new Response('sensitive',{status:503})],
+  ['timeout',()=>{throw new DOMException('sensitive','TimeoutError')}],
+  ['invalid-json',()=>new Response('sensitive')],
+  ['request',()=>{throw Error('sensitive')}]
+ ]){
+  const logs=[];let now=start;
+  const feed=createFeed({applianceControl:{octopusAccountNumber:'sensitive'},log:{warn:(_,j)=>logs.push(JSON.parse(j))}},
+   {end,clock:()=>now,request:async()=>now===start?Response.json(body()):reply()});
+  await feed.refresh('sensitive');assert.equal(project(feed.snapshot(),now,meter(now),limits).reason,'joined');
+  now+=120000;await feed.refresh('sensitive');
+  assert.equal(project(feed.snapshot(),now,meter(now),limits).reason,'unknown');
+  assert.equal(logs.at(-1).reason,reason);assert(!JSON.stringify(logs).includes('sensitive'));
+  if(reason==='graphql')assert.deepEqual(logs.at(-1).codes,['KT-CT-4339']);
+ }
+});
+test('Power Up uses Octopus backend only and fails closed on the Pi schema error or expired auth',async()=>{
+ const logs=[],calls=[];
+ const feed=createFeed({applianceControl:{octopusAccountNumber:'account'},log:{warn:(_,j)=>logs.push(JSON.parse(j))}},
+ {end,clock:()=>now,request:async(url,opts)=>{
+  calls.push([url,opts.redirect,opts.headers.Authorization,JSON.parse(opts.body)]);
+  if(calls.length===1)return Response.json({errors:[{message:"Cannot query field 'savingSessions' on type 'Query'."}]},{status:400});
+  if(calls.length===2)return Response.json({data:{savingSessions:null},errors:[{extensions:{errorCode:'OE-0101'}}]});
+  return Response.json(body());
+ }});
+ let now=start;
+ for(const reason of ['unknown','unknown','joined']){
+  await feed.refresh('private');
+  assert.equal(project(feed.snapshot(),now,meter(now),limits).reason,reason);
+  now+=120000;
+ }
+ assert.equal(calls.length,3);
+ for(const [url,redirect,token,payload] of calls){
+  assert.equal(url,'https://api.backend.octopus.energy/v1/graphql/');
+  assert.equal(redirect,'error');assert.equal(token,'private');
+  assert.deepEqual(payload.variables,{accountNumber:'account'});
+  assert.match(payload.query,/savingSessions.*joinedEvents/s);
+  assert.doesNotMatch(payload.query,/mutation/);
+ }
+ assert.equal(logs[0].httpStatus,400);assert.deepEqual(logs[1].codes,['OE-0101']);
+ assert.equal(logs[2].feed,'ok');
+});

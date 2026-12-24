@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.13
+
+- GivHome can once again check which Octopus Power Up sessions you’ve joined. Intelligent Octopus Go protection and Cheap Overnight are unchanged.
+
 ## 4.2.12
 
 - GivHome now rechecks a pending Wallbox bonus charge as soon as a fresh Home/Load reading arrives. This helps avoid missed smart slots while keeping EV charging checks and Cheap Overnight unchanged.

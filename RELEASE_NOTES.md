@@ -1,3 +1,3 @@
-## More reliable Intelligent Octopus Go bonus charging with Wallbox
+## Power Up session fix
 
-GivHome now rechecks a pending Wallbox bonus charge as soon as a fresh Home/Load reading arrives. This helps avoid missed smart slots while keeping EV charging checks and Cheap Overnight unchanged.
+GivHome can once again check which Octopus Power Up sessions you’ve joined. Intelligent Octopus Go protection and Cheap Overnight are unchanged.
