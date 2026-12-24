@@ -1,16 +1,14 @@
-# GivHome: Guide to Setting Up Predicted Solar
+# How much solar could you generate tomorrow?
 
 Predicted Solar estimates how much electricity your panels could generate tomorrow. It combines a weather forecast with your panels’ location, size and direction.
 
 Tomorrow might look like a good day to run several washes or leave more room in your battery for solar charging.
 
-**For now, Predicted Solar provides information only. It does not change inverter settings or control charging.** We continue to learn and improve.
+Predicted Solar shows the forecast in Apple Home. If you’d like GivHome to use it when choosing your overnight charge, see [Solar-Aware Cheap Overnight](OVERNIGHT.md#leave-room-for-sunshine).
 
 ## Step 1 — Enable Predicted Solar
 
-Open the GivHome plugin settings in Homebridge and turn on **Predicted Solar**.
-
-The **Predicted Solar — site** section will appear.
+Open **Predicted Solar** in GivHome settings and select **Enable Predicted Solar**. Open **Predicted Solar — panels and location**.
 
 ## Step 2 — Enter your location
 
@@ -22,17 +20,17 @@ For the UK, use your full postcode and **GB**. Elsewhere, if your postal code ca
 
 ## Step 3 — Add your solar panels
 
-Select **Add PV array**. PV means *photovoltaic*: solar panels that turn sunlight into electricity.
+Select **Add panel group**. PV means *photovoltaic*: solar panels that turn sunlight into electricity.
 
 An **array** is a group of panels with the same direction and slope. East-facing and west-facing panels should be entered separately.
 
 Your installer’s paperwork should contain the details you need.
 
-### Array name
+### Panel group name
 
 Choose a recognisable name, such as **Main roof**, **Garage** or **East roof**.
 
-### Capacity (kWp)
+### Panel capacity (kWp)
 
 **kWp means kilowatt-peak:** the rated power of your panels under standard test conditions.
 
@@ -44,7 +42,7 @@ Enter **4**.
 
 Use the total panel rating for that array, rather than your battery capacity or inverter rating.
 
-### Tilt (degrees)
+### Panel tilt (degrees)
 
 Tilt means how steeply your panels slope.
 
@@ -56,7 +54,7 @@ Tilt means how steeply your panels slope.
 
 Use the angle of the panels themselves.
 
-### Azimuth / orientation (degrees)
+### Panel direction (degrees)
 
 Azimuth means **the direction your panels face**.
 
@@ -81,52 +79,13 @@ Use the 24-hour clock and local time at your installation. For example: **08:00�
 
 Leave blank if unnecessary. Review your shading periods as the seasons change.
 
-## Step 5 — Check the advanced settings
+## Step 5 — Check Solar 2mrw in Apple Home
 
-Most people can start with:
+Save and follow any Homebridge restart prompt. Open **Solar 2mrw** in Apple Home. The percentage compares tomorrow’s predicted generation with a reference based on the size of your panels.
 
-| Setting | Value |
-|---|---:|
-| 100% forecast reference (kWh) | 0 |
-| Forecast refresh interval (minutes) | 360 |
+GivHome uses 4 kWh for every kWp of panels. A 4 kWp system has a 16 kWh reference, so an 8 kWh forecast shows as 50%. The tile runs from 1% to 99%. Look for `[PredictedSolar]` in the Homebridge log to see the forecast and reference in kWh.
 
-### 100% forecast reference
-
-This sets the scale for the percentage shown in Apple Home.
-
-At **0**, GivHome automatically uses **4 kWh per installed kWp**.
-
-For example, a **4 kWp** installation gets a **16 kWh** reference. A forecast of **8 kWh** then displays approximately **50%**.
-
-**This percentage compares tomorrow’s forecast with your reference. It is not your battery level or the chance of sunshine.**
-
-The display stays between **1% and 99%**. Changing the reference changes the percentage scale, not the forecast itself.
-
-### Forecast refresh interval
-
-This controls how often GivHome requests an updated forecast.
-
-**360 minutes is six hours**, normally sufficient for tomorrow’s forecast. The minimum is **60 minutes**, limiting requests to Open-Meteo.
-
-## Step 6 — Save and check
-
-Save your settings and follow any Homebridge prompt to apply them.
-
-Look for **Predicted Solar** in Apple Home. GivHome requests a forecast when the feature starts, then refreshes it at your chosen interval.
-
-The Homebridge log shows tomorrow’s forecast in **kWh** alongside the tile percentage.
-
-## A few useful terms
-
-| Term | Meaning |
-|---|---|
-| **kWp — kilowatt-peak** | The rated size of your solar panels. |
-| **kWh — kilowatt-hour** | An amount of electricity. A 1 kW appliance running for one hour uses 1 kWh. |
-| **GTI — Global Tilted Irradiance** | The sunlight reaching a surface at your panels’ slope and direction. |
-
-GivHome uses Open-Meteo’s sunlight forecast, your panel details and an allowance for system losses to estimate generation.
-
-**Actual generation will vary.** The forecast estimates electricity from your panels, before household use, battery charging or export.
+The forecast covers generation before household use, charging or export. **kW** measures power and **kWh** measures energy. A 1 kW appliance running for an hour uses 1 kWh.
 
 ## Troubleshooting
 
@@ -138,3 +97,5 @@ GivHome uses Open-Meteo’s sunlight forecast, your panel details and an allowan
 | Forecast seems wrong | Check capacity, tilt, direction and shading periods. |
 | Forecast dropped after adding shading | Shading periods count that array’s output as zero. |
 | Percentage seems wrong | Check the forecast reference. The display is limited to 1–99%. |
+
+[All guides](README.md)

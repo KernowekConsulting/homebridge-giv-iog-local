@@ -1,65 +1,37 @@
 # GivHome for Homebridge
 
-Local GivEnergy battery automation for Apple Home.
+See how much charge you have left, choose how full you’d like your battery by morning and start a charge or export from Apple Home. GivHome connects Homebridge directly to a compatible GivEnergy inverter on your home network.
 
-This is the stable v3 Homebridge plugin. It works with the established GivTCP/MQTT local setup and brings GivEnergy battery status, Octopus tariff awareness and simple Apple Home controls into Homebridge.
+**[Install GivHome from npm](https://www.npmjs.com/package/homebridge-giv-iog-local)** · [What’s changed](https://github.com/KernowekConsulting/homebridge-giv-iog-local/releases/latest) · [User guides](docs/README.md)
 
-## Install
+## Already using Power Up?
 
-Use the Homebridge UI:
+Update to **4.2.13 or later** before your next session. Versions 4.2.8, 4.2.10, 4.2.11 and 4.2.12 are deprecated on npm. The fault affected Power Up monitoring in 4.2.8 and automatic Power Up charging in the other three releases. [Check your Power Up settings](docs/POWER_UP.md).
 
-```text
-Plugins → Search → homebridge-giv-iog-local → Install
-```
+## Get your first reading
 
-Or from Terminal:
+1. In Homebridge, open **Plugins** and search for `homebridge-giv-iog-local`. Select **Install**, or **Update** if it’s already installed. Back up Homebridge before upgrading.
+2. Open **GivHome** settings. Enter the **Inverter IP address** and **Inverter serial number**. For a standard local connection, leave **Inverter port** at **8899**. If you have a Gateway, use the inverter’s own details here.
+3. Save and follow the Homebridge restart prompt. If you use a child bridge, make sure it’s paired with Apple Home.
+4. Compare the battery level in Apple Home with a current reading from your inverter. If it’s missing or looks wrong, [check the connection](SUPPORT.md) before setting up charging or export.
 
-```bash
-npm install -g homebridge-giv-iog-local
-```
+You can start with just the battery reading. GivHome v4 works locally without GivTCP, MQTT or an Octopus account. Available controls depend on your inverter and firmware.
 
-## Basic setup
+## What would you like to do?
 
-You normally need:
+| Task | Guide |
+|---|---|
+| Set a target for tomorrow morning | [Cheap Overnight and Night Target](docs/OVERNIGHT.md) |
+| Keep battery energy for the house when the car charges | [Intelligent Octopus Go and optional Wallbox checks](docs/IOG.md) |
+| Charge both batteries during a session you’ve joined | [Octopus Power Up](docs/POWER_UP.md) |
+| Add a second battery | [Marstek Venus E 3.0](docs/MARSTEK_SETUP.md) |
+| Plan around tomorrow’s sunshine | [Predicted Solar](docs/PREDICTED_SOLAR.md) |
+| Look back at your energy use | [Eve graphs](docs/EVE_GRAPHS.md) |
 
-- Your local GivTCP/MQTT setup already working
-- Your GivEnergy inverter or battery details
-- Optional Octopus details if you use Intelligent Octopus Go features
+## About this repository
 
-Most homes should leave the advanced settings alone.
+The current stable plugin is **v4**. The default branch still contains the older v3 code. Install through Homebridge to get the stable release. Developers can browse the [v4.2.13 source](https://github.com/KernowekConsulting/homebridge-giv-iog-local/tree/v4.2.13) or choose a tag from [Releases](https://github.com/KernowekConsulting/homebridge-giv-iog-local/releases).
 
-## v4 beta
+The v3 line uses Apache-2.0. The v4 line uses GPL-3.0-or-later. See [trade marks](TRADEMARKS.md) for use of the GivHome and Kernowek Consulting names.
 
-A new direct-local Modbus version is being tested separately as v4.
-
-It does not replace the stable v3 release yet. Beta testers can install it deliberately with:
-
-```bash
-npm install -g homebridge-giv-iog-local@beta
-```
-
-## Help
-
-If setup fails, check the Homebridge logs first. Most problems are caused by local network, GivTCP/MQTT or configuration issues.
-
-When asking for help, include:
-
-- Homebridge version
-- Node.js version
-- Plugin version
-- Relevant Homebridge log lines
-- Whether GivTCP/MQTT is working independently
-
-## Licence
-
-The stable v3 line is released under Apache-2.0.
-
-The v4 beta line is released separately under GPL-3.0-or-later.
-
-## Names and trade marks
-
-GivHome and Kernowek Consulting names and marks are not licensed for use in derivative products without permission.
-
-## Disclaimer
-
-GivHome presents the energy details made available by your local setup. We cannot verify their accuracy. Use battery and export controls carefully.
+GivHome relies on the readings your equipment supplies. Check your tariff, battery reserves and permitted export limit before enabling automation.
