@@ -1,10 +1,10 @@
 {
-  "version": "4.2.9",
+  "version": "4.2.10",
   "status": "release-validated",
-  "runtimeSha256": "0dc96fd530627c6d5a32a9134daa5dc7e068dc47a13af3fb8c86fccebcd04945",
-  "evidence": "docs/maintainer/VALIDATION_4.2.9.md",
+  "runtimeSha256": "cb8a3b6a7ee6cd1e3a588682cc722240470a53e90a8f13c7694875d8917a589a",
+  "evidence": "docs/maintainer/VALIDATION_4.2.10.md",
   "stableReadiness": {
-    "version": "4.2.9",
+    "version": "4.2.10",
     "authorisedBy": "project owner",
     "authorisedOn": "2026-12-24",
     "channel": "stable",

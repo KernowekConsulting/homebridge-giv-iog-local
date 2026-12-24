@@ -19,3 +19,25 @@ test('expiry stops old authority while fresh collection can complete', async () 
  await service.tick();
  assert.deepEqual(events,['stop','plan']);
 });
+for(const early of [true,false])test('expiry cannot be lost when '+(early?'timer fires before wall clock boundary':'fresh reply beats a delayed timer'),async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ let now=10000;
+ const events=[];
+ const service=new ShadowService({
+  now:()=>now,continuityMs:60,deadlineMs:250,
+  readGateway:async()=>({observedAtMs:now}),
+  readVenus:async()=>{
+   now+=early?19:21;
+   if(early)t.mock.timers.tick(20);
+   return {observedAtMs:now,acDischargeW:0};
+  },
+  onUnavailable:async()=>{events.push('stop')},
+  planProvider:async()=>{events.push('plan');return {venusW:200}}
+ });
+ service.lastObservationAt=9960;
+ await service.tick();
+ await service.stopAction;
+ assert.equal(events[0],'stop');
+ assert.equal(events.filter(e=>e==='stop').length,1);
+ service.stop();
+});

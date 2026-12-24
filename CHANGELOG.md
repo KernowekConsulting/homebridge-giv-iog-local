@@ -1,6 +1,8 @@
 # Changelog
 
-## 4.2.9
+## 4.2.10
+
+- Enforce the previous control deadline even if a timer fires early or runs late. Supersedes 4.2.9, which did not reach npm.
 
 - Replace the Wallbox trial with optional IOG home battery control and clearer sign-in fields. Existing accounts must reconnect.
 - Add independent charging for joined Power Up sessions with a site import budget and priority for Cheap Overnight.
