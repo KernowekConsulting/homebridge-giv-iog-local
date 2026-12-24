@@ -71,16 +71,21 @@
       const tabs=document.getElementById('givhome-settings-tabs'),mainTab=document.getElementById('givhome-main-tab'),marstekTab=document.getElementById('givhome-marstek-tab');
       const marstekUi=window.GivHomeMarstekSettings.mount(()=>current,onFormChange);
       const marstekSection=pluginSchema.form.find(section=>section.title==='Marstek Integration');
-      function selectSection(marstek){
+      const wallbox=window.GivHomeWallbox?.mount();
+      const wbTab=document.getElementById('givhome-wallbox-tab');
+      function selectSection(marstek,wb=false){
+        wallbox?.show(wb);
+        if(wallbox){wbTab.className=wb?'btn btn-primary':'btn btn-secondary';wbTab.setAttribute('aria-pressed',String(wb));}
         marstekSectionActive=marstek;
         form?.end();
         form=null;
-        if(!marstek){const selected={...pluginSchema,form:pluginSchema.form.filter(section=>section!==marstekSection)};form=homebridge.createForm(selected,JSON.parse(JSON.stringify(current)));form.onChange(onFormChange);}
+        if(!marstek&&!wb){const selected={...pluginSchema,form:pluginSchema.form.filter(section=>section!==marstekSection)};form=homebridge.createForm(selected,JSON.parse(JSON.stringify(current)));form.onChange(onFormChange);}
         marstekUi.setVisible(marstek);
-        for(const [button,active] of [[mainTab,!marstek],[marstekTab,marstek]]){button.className=active?'btn btn-primary':'btn btn-secondary';button.setAttribute('aria-pressed',String(active));}
+        for(const [button,active] of [[mainTab,!marstek&&!wb],[marstekTab,marstek]]){button.className=active?'btn btn-primary':'btn btn-secondary';button.setAttribute('aria-pressed',String(active));}
         commissioningUi?.setSectionActive(marstek);
         panel.hidden=Boolean(commissioningUi)||!marstek||current.marstekIntegrationEnabled!==true;scheduleStatus();
       }
+      if(wallbox)wbTab.onclick=()=>selectSection(false,true);
       mainTab.onclick=()=>selectSection(false);marstekTab.onclick=()=>selectSection(true);tabs.hidden=false;selectSection(false);
     } catch (error) {
       status.textContent = 'GivHome could not safely prepare the configuration form. Close this window without saving and try again.';

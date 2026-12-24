@@ -1425,6 +1425,12 @@
         "default": false,
         "description": "GivHome takes control of Venus after its battery check passes. It establishes Passive mode before running your plans; native Manual schedules do not run while GivHome holds that mode."
       },
+      "marstekManualFallback": {
+        "type": "boolean",
+        "title": "Use Venus Manual schedule after four hours offline",
+        "default": false,
+        "description": "Reserve slot 10 as unused before enabling. GivHome writes a disabled entry to slot 10 when it hands control to your saved Manual schedule. GivHome stays parked until you run its battery check again."
+      },
       "marstekLocalApiPort": {
         "type": "integer",
         "title": "Venus Local API port",
@@ -2039,6 +2045,7 @@
               ]
             },
             "marstekControlEnabled",
+            "marstekManualFallback",
             {
               "type": "fieldset",
               "title": "Battery preferences",

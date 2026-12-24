@@ -1,7 +1,25 @@
+<style>#wallbox-panel[hidden],#wallbox-panel [hidden]{display:none!important}</style>
 <style>.givhome-venus-settings[hidden],.givhome-venus-setup[hidden],.givhome-venus-setup-open[hidden],#givhome-settings-tabs[hidden]{display:none!important}</style>
-<nav id="givhome-settings-tabs" class="mb-3" aria-label="GivHome settings" hidden><button id="givhome-main-tab" type="button" class="btn btn-primary" aria-pressed="true">GivHome</button> <button id="givhome-marstek-tab" type="button" class="btn btn-secondary" aria-pressed="false">Marstek</button></nav>
+<nav id="givhome-settings-tabs" class="mb-3" aria-label="GivHome settings" hidden><button id="givhome-main-tab" type="button" class="btn btn-primary" aria-pressed="true">GivHome</button> <button id="givhome-marstek-tab" type="button" class="btn btn-secondary" aria-pressed="false">Marstek</button> <button id="givhome-wallbox-tab" type="button" class="btn btn-secondary" aria-pressed="false">Wallbox</button></nav>
+<section id="wallbox-panel" hidden class="card p-3 mb-3">
+  <h5>Wallbox monitoring</h5>
+  <p>Compare seven days of Wallbox readings with Intelligent Octopus Go in the GivHome Flight Log. GivHome leaves the car, batteries and charging schedules unchanged. Wallbox does not report your BMW’s battery percentage here.</p>
+  <p>Optional BMW and Intelligent Octopus Go trial. GivHome also checks joined Octopus Power Up sessions and models battery charging even if the EV cannot charge. The 15.9 kW import ceiling applies only to the Free simulation. Rewards depend on extra usage. Keep your BMW timer in place.</p>
+  <p id="wallbox-status" role="status" aria-live="polite">Checking connection…</p>
+  <div id="wallbox-login" hidden>
+    <label for="wallbox-email">Wallbox email</label>
+    <input id="wallbox-email" class="form-control mb-3" type="email" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <label for="wallbox-password">Wallbox password</label>
+    <input id="wallbox-password" class="form-control mb-2" type="password" autocomplete="off">
+    <p class="small">GivHome uses your password once to sign in. It keeps renewable access tokens in a private file on this Homebridge host until you disconnect or the trial expires. Start and disconnect take effect independently of Save.</p>
+    <button type="button" class="btn btn-primary" id="wallbox-connect">Connect and start 7-day observation</button>
+  </div>
+  <div><button type="button" class="btn btn-secondary" id="wallbox-disconnect" hidden>Disconnect and remove local tokens</button>
+  <button type="button" class="btn btn-link" id="wallbox-refresh">Check status</button></div>
+</section>
 <div id="givhome-config-status" class="text-muted small mb-2" role="status">Preparing your existing GivHome settings…</div>
 <script src="config-migration.js"></script>
 <script src="commissioning-ui.js"></script>
 <script src="marstek-settings-ui.js"></script>
+<script src="wallbox-ui.js"></script>
 <script src="ui.js"></script>

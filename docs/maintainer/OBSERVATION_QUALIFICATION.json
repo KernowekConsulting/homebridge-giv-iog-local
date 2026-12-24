@@ -1,14 +1,14 @@
 {
-  "version": "4.2.7",
+  "version": "4.2.8",
   "status": "release-validated",
-  "runtimeSha256": "56c7fecc3df31c836bc09c0f00bd875bf113ca71ca908770adf4e3986d305366",
-  "evidence": "docs/maintainer/VALIDATION_4.2.7.md",
+  "runtimeSha256": "61777e2aae4679cca6261dfa4534cf1c7b830c6761600f876a37e55e5a9c76aa",
+  "evidence": "docs/maintainer/VALIDATION_4.2.8.md",
   "stableReadiness": {
-    "version": "4.2.7",
+    "version": "4.2.8",
     "authorisedBy": "project owner",
-    "authorisedOn": "2026-12-13",
+    "authorisedOn": "2026-12-24",
     "channel": "stable",
-    "scope": "venus-scheduled-charge-meter-continuity",
+    "scope": "optional-wallbox-bmw-iog-observation",
     "commissioningRequired": true,
     "physicalControlValidationClaimed": false,
     "resourceBudgetsClaimed": false

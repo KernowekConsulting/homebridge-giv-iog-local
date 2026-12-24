@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.8
+
+- Add an optional seven-day Wallbox/BMW observation for Intelligent Octopus Go and model joined Power Up sessions in Flight Logs.
+- Improve recovery after interrupted Octopus polls while retaining measured EV checks and Cheap Overnight priority.
+- Balance Venus and AIO discharge using usable charge above reserve. Improve Eco recovery after export and add an optional Manual schedule fallback for prolonged Gateway outages.
+
 ## 4.2.7
 
 - Keep authorised Venus charging through brief Gateway data gaps using fresh, verified meter readings and the configured import limit.

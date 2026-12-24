@@ -2,7 +2,7 @@ name: Stable candidate validation
 
 on:
   push:
-    branches: ['release/v4.2.7']
+    branches: ['release/v4.2.8']
 
 permissions:
   contents: read
@@ -30,4 +30,4 @@ jobs:
           npm run test:hap
           npm audit --audit-level=low
           npm pack --ignore-scripts
-          sha256sum -c <<< "bc3594ec23c7bc48ae1255b42421870fed088a1248b70d359d74ac9a20d9f06e  homebridge-giv-iog-local-4.2.7.tgz"
+          sha256sum -c <<< "994e700b6b2c5acf39b80c629558518a35afc35acc5b45179181aba273a4fc3d  homebridge-giv-iog-local-4.2.8.tgz"

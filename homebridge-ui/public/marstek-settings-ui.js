@@ -36,6 +36,7 @@
    });
    const add=document.createElement('button');add.type='button';add.className='btn btn-secondary mb-3';add.textContent='Add Venus battery';add.onclick=async()=>{await save(n=>{n.marstekDevices=n.marstekDevices||[];let id=1;while(n.marstekDevices.some(d=>d.id==='venus-'+id))id++;n.marstekDevices.push({id:'venus-'+id,enabled:true,name:'Venus battery',host:'',dischargeLimitW:800,maxChargeW:2500});});render();};settings.appendChild(add);
    field(settings,'Enable battery control','checkbox',c.marstekControlEnabled,(n,v)=>n.marstekControlEnabled=v,{description:'GivHome takes control after the battery check passes. Venus Manual schedules do not run while GivHome controls it.'});
+   field(settings,'Use Venus Manual schedule after four hours offline','checkbox',c.marstekManualFallback===true,(n,v)=>n.marstekManualFallback=v,{description:'Reserve slot 10 as unused. GivHome writes a disabled entry there when handing over to your saved Manual schedule.'});
    field(settings,'Cheap Overnight for Venus','checkbox',c.marstekOvernightEnabled!==false,(n,v)=>n.marstekOvernightEnabled=v);
    field(settings,'Pause Venus automation','checkbox',c.marstekAutomationHold,(n,v)=>n.marstekAutomationHold=v,{description:'Pauses automatic Venus plans. Monitoring continues.'});
    field(settings,'AIO reserve (%)','number',c.marstekSiteAioReserve??20,(n,v)=>n.marstekSiteAioReserve=v,{required:true,min:0,max:99});

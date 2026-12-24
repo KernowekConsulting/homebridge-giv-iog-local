@@ -165,7 +165,9 @@ test('fuller Venus carries steady demand up to the catch-up and device ceilings'
  assert.equal(plan(3000,800).targetW,800);
  s.venus.socPercent=38;
  assert.equal(plan(1123,2500).catchingUp,false);
- assert(Math.abs(plan(1123,2500).targetW-309)<2);
+ // The E3 floor exceeds the 10% configured reserve.
+ const usableShare=(5.12*.88)/(13.5*.90+5.12*.88);
+ assert(Math.abs(plan(1123,2500).targetW-1123*usableShare)<1e-6);
 });
 
 test('Eco sheds measured spill on the next fresh Gateway pair and preserves stale/fallback handling', () => {
@@ -181,4 +183,62 @@ test('Eco sheds measured spill on the next fresh Gateway pair and preserves stal
   assert.equal(plan.ecoSpillLimitW,evidence==='fresh'?850:undefined);
   assert.equal(plan.venusW,evidence==='fresh'?850:1400);
  }
+});
+
+test('fuller Venus recovers faster on a consistent Gateway pair and stays conservative on the recorded mismatch', () => {
+ const {ProposalGuard}=require('../lib/marstek/proposal-guard');
+ const s=sample(48,60), p=new SiteCoordinator({venusOutputW:2500,higherDischargeLimitConfirmed:true});
+ const guard=new ProposalGuard();
+ Object.assign(s.venus,{deviceMode:'Passive',acDischargeW:548});
+ Object.assign(s.gateway,{siteMeterSource:'gateway',aioDischargeW:599,gridExportW:-726,householdLoadW:1300,solarW:3});
+ function tick() {
+  s.nowMs+=8000;
+  s.gateway.observedAtMs=s.gateway.topologyObservedAtMs=s.gateway.meterObservedAtMs=s.venus.observedAtMs=s.nowMs;
+  return guard.apply(p.step(s),s);
+ }
+ const mismatched=tick();
+ assert.equal(mismatched.ecoCatchUpUntilMs,undefined);
+ assert.equal(mismatched.venusW,848);
+ // A settled 1.3 kW load with an independent meter reading in agreement.
+ s.gateway.gridExportW=-153;
+ const coherent=tick();
+ assert(coherent.ecoCatchUpUntilMs>s.nowMs);
+ assert.equal(coherent.venusW,1247);
+ assert.equal(coherent.aioW,0);
+ assert.equal(guard.apply(p.step(s),s).venusW,coherent.venusW);
+ s.gateway.aioDischargeW=-500;
+ assert.equal(tick().venusW,0);
+});
+
+test('corroborated catch-up advances after eight seconds and expired evidence keeps normal pacing',async()=>{
+ const {LocalApiControlSession}=require('../lib/marstek/local-api-control-session');
+ let now=100000,power=0;
+ const client={async setTimedPower(w){power=w;return {result:{set_result:true}};},async getMode(){return {result:{mode:'Passive',ongrid_power:power}};},close(){}};
+ const control=new LocalApiControlSession({maxChargeW:2500,maxDischargeW:2500},{client,qualified:true,now:()=>now});
+ const sampleNow=()=>({gateway:{observedAtMs:now},venus:{observedAtMs:now,deviceMode:'Passive',acDischargeW:power},context:{localApiTimed:true}});
+ const plan={controlKind:'eco',reason:'eco-house-support',venusW:600,aioW:0,availableKwh:3};
+ try {
+  await control.apply(plan,sampleNow());
+  now+=8000;
+  await control.apply({...plan,venusW:1200,ecoCatchUpUntilMs:now},sampleNow());
+  assert.equal(power,600);
+  await control.apply({...plan,venusW:1200,ecoCatchUpUntilMs:now+3000},sampleNow());
+  assert.equal(power,1200);
+  await control.apply({...plan,venusW:200},sampleNow());
+  assert.equal(power,200);
+ } finally {await control.close();}
+});
+
+test('21:21 flight-log replay keeps the fast ramp gated when Gateway and power balance disagree', () => {
+ const s=sample(11,34), coordinator=new SiteCoordinator({aioReserve:4,venusReserve:0,venusOutputW:2500,higherDischargeLimitConfirmed:true});
+ const {ProposalGuard}=require('../lib/marstek/proposal-guard');
+ s.nowMs=Date.parse('2026-12-14T21:21:29Z');
+ Object.assign(s.venus,{observedAtMs:s.nowMs,deviceMode:'Passive',identityQualified:true,acDischargeW:240});
+ Object.assign(s.gateway,{observedAtMs:s.nowMs,meterObservedAtMs:s.nowMs,topologyObservedAtMs:s.nowMs,
+  siteMeterSource:'gateway',aioDischargeW:432,gridExportW:-2,householdLoadW:247,solarW:0});
+ const plan=new ProposalGuard().apply(coordinator.step(s),s);
+ assert.equal(plan.ecoAllocation.catchingUp,true);
+ assert.equal(plan.ecoAllocation.demandW,674);
+ assert.equal(plan.ecoCatchUpUntilMs,undefined);
+ assert.equal(plan.aioW,0);
 });

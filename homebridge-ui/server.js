@@ -17,6 +17,7 @@ async function loadServerClass() {
       return state;
     });
     this.onRequest('/marstek/commissioning',async payload=>{try{return require('./commissioning-request').enqueue(this.homebridgeStoragePath,payload?.action);}catch(error){throw new RequestError(error.message);}});
+    require('./wallbox').register(this);
     this.ready();
   }
   };

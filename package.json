@@ -1,6 +1,6 @@
 {
   "name": "homebridge-giv-iog-local",
-  "version": "4.2.7",
+  "version": "4.2.8",
   "description": "Direct local GivEnergy integration for Homebridge with Apple Home telemetry and control, Intelligent Octopus Go, Flux and Agile export intelligence, Eve Energy history and Predicted Solar.",
   "main": "index.js",
   "license": "GPL-3.0-or-later",
@@ -35,7 +35,7 @@
     "homebridge": "^1.8.0 || ^2.0.0"
   },
   "scripts": {
-    "test": "npm run test:iog-evidence && node tools/verify-release.js && node tools/predicted-solar-harness.js && node tools/verify-release-notes.js && TZ=Europe/London node --test tools/charge-lifecycle.test.js tools/charge-target.test.js tools/control-lifecycle.test.js && TZ=Europe/London node --test tools/beta-controls.test.js && TZ=Europe/London node --test tools/solar-observation.test.js && node --test tools/config-ui.test.js tools/venus-settings-navigation.test.js tools/marstek-settings-ui.test.js && npm run test:ce-ac && npm run test:marstek && npm run test:gateway-meter && npm run test:marstek-ui && npm run test:charging && npm run test:site && npm run test:qualification && npm run test:sim67 && npm run test:household && npm run test:consolidation && node --test tools/responsive.test.js && npm run test:beta && npm run test:commissioning && npm run test:local-api && npm run test:priority && node --test tools/eco-recovery.test.js tools/continuity-progress.test.js && npm run test:homekit-continuity && npm run test:acquisition && npm run test:native-continuity && node --test tools/scheduled-evidence.test.js && node --test tools/plan-a-evidence.test.js && node --test tools/passive-aio-observation.test.js tools/wifi-continuity.test.js tools/api-continuity-budget.test.js tools/api-wifi-homekit-journey.test.js && node --test tools/timed-action.test.js tools/venus-rate.test.js tools/eco-balance.test.js tools/overnight-battery-care.test.js && node --test tools/reliability-runtime.test.js && node --test tools/reliability-udp-journey.test.js && npm run test:recovery && npm run test:gateway-transport && node --test tools/venus-stop-safety.test.js",
+    "test": "npm run test:iog-evidence && node tools/verify-release.js && node tools/predicted-solar-harness.js && node tools/verify-release-notes.js && TZ=Europe/London node --test tools/charge-lifecycle.test.js tools/charge-target.test.js tools/control-lifecycle.test.js && TZ=Europe/London node --test tools/beta-controls.test.js && TZ=Europe/London node --test tools/solar-observation.test.js && node --test tools/config-ui.test.js tools/venus-settings-navigation.test.js tools/marstek-settings-ui.test.js && npm run test:ce-ac && npm run test:marstek && npm run test:gateway-meter && npm run test:marstek-ui && npm run test:charging && npm run test:site && npm run test:qualification && npm run test:sim67 && npm run test:household && npm run test:consolidation && node --test tools/responsive.test.js && npm run test:beta && npm run test:commissioning && npm run test:local-api && npm run test:priority && node --test tools/eco-recovery.test.js tools/continuity-progress.test.js && npm run test:homekit-continuity && npm run test:acquisition && npm run test:native-continuity && node --test tools/scheduled-evidence.test.js tools/post-export-eco-recovery.test.js tools/eco-resilience.test.js tools/eco-snapshot.test.js && node --test tools/plan-a-evidence.test.js && node --test tools/passive-aio-observation.test.js tools/wifi-continuity.test.js tools/api-continuity-budget.test.js tools/api-wifi-homekit-journey.test.js && node --test tools/timed-action.test.js tools/venus-rate.test.js tools/eco-balance.test.js tools/usable-eco.test.js tools/overnight-battery-care.test.js && node --test tools/reliability-runtime.test.js && node --test tools/reliability-udp-journey.test.js && npm run test:recovery && npm run test:gateway-transport && node --test tools/venus-stop-safety.test.js",
     "verify": "npm test",
     "test:hap": "node --test tools/charge-target-hap.test.js",
     "pack:dry": "npm pack --dry-run",
@@ -51,7 +51,7 @@
     "test:marstek-ui": "node --test tools/marstek-ui.test.js",
     "test:charging": "TZ=Europe/London node --test tools/marstek-charging.test.js",
     "simulate:charging": "node tools/marstek-charging-sim.js",
-    "test:site": "node --test tools/site-coordinator.test.js tools/site-eco.test.js tools/hybrid-continuity.test.js tools/combined-soc-display.test.js",
+    "test:site": "node --test tools/site-coordinator.test.js tools/site-eco.test.js tools/hybrid-continuity.test.js tools/combined-soc-display.test.js tools/manual-fallback.test.js",
     "test:qualification": "node --test tools/qualification.test.js",
     "replay:gateway": "node tools/gateway-replay.js",
     "test:sim67": "node --test tools/percentage-journeys.test.js tools/lifecycle-sim.test.js",
@@ -69,7 +69,7 @@
     "test:reliability": "node --test tools/reliability-runtime.test.js tools/reliability-udp-journey.test.js",
     "test:recovery": "node --test tools/stop-episode-recovery.test.js",
     "test:gateway-transport": "node --test tools/gateway-persistent.test.js",
-    "test:iog-evidence": "TZ=Europe/London node --test tools/iog-timing.test.js tools/iog-qualification.test.js tools/iog-cap.test.js tools/iog-release-journey.test.js tools/iog-stable-release.test.js && node --test tools/iog-supporting-load.test.js && TZ=Europe/London node --test tools/solar-collector-review.test.js"
+    "test:iog-evidence": "TZ=Europe/London node --test tools/iog-timing.test.js tools/iog-qualification.test.js tools/iog-cap.test.js tools/iog-release-journey.test.js tools/iog-stable-release.test.js && node --test tools/iog-supporting-load.test.js tools/iog-pending.test.js && TZ=Europe/London node --test tools/solar-collector-review.test.js && node --test tools/wallbox-*.test.js tools/free-observation.test.js"
   },
   "files": [
     "index.js",
@@ -94,6 +94,7 @@
     "tools/charge-target-hap.test.js",
     "tools/beta-controls.test.js",
     "tools/solar-observation.test.js",
+    "tools/solar-collector-review.test.js",
     "tools/solar-observation-stress.js",
     "tools/verify-observation-qualification.js",
     "tools/control-lifecycle.test.js",
@@ -144,6 +145,8 @@
     "tools/acquisition-lifecycle.test.js",
     "tools/native-continuity.test.js",
     "tools/scheduled-evidence.test.js",
+    "tools/post-export-eco-recovery.test.js",
+    "tools/eco-resilience.test.js tools/eco-snapshot.test.js",
     "tools/plan-a-evidence.test.js",
     "tools/api-continuity-budget.test.js",
     "tools/api-wifi-homekit-journey.test.js",
@@ -151,6 +154,7 @@
     "tools/hybrid-continuity.test.js",
     "tools/passive-aio-observation.test.js",
     "tools/site-eco.test.js",
+    "tools/manual-fallback.test.js",
     "tools/wifi-continuity.test.js",
     "tools/timed-action.test.js",
     "tools/reliability-runtime.test.js",
@@ -159,6 +163,7 @@
     "tools/marstek-settings-ui.test.js",
     "tools/venus-rate.test.js",
     "tools/eco-balance.test.js",
+    "tools/usable-eco.test.js",
     "tools/overnight-battery-care.test.js",
     "docs/MARSTEK_SETUP.md",
     "docs/maintainer/VALIDATION_4.2.0.md",
@@ -175,6 +180,8 @@
     "tools/iog-supporting-load.test.js",
     "tools/iog-release-journey.test.js",
     "tools/iog-stable-release.test.js",
+    "tools/free-observation.test.js",
+    "tools/wallbox-*.test.js",
     "tools/iog-timing.test.js"
   ],
   "displayName": "GivHome",

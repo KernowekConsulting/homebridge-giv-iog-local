@@ -2,7 +2,7 @@ name: Publish npm
 
 on:
   push:
-    tags: ['v4.2.7']
+    tags: ['v4.2.8']
 
 permissions:
   id-token: write
@@ -23,7 +23,7 @@ jobs:
       - name: Verify stable release
         run: |
           npm install --global npm@11.21.3
-          test "$(node -p 'require("./package.json").version')" = "4.2.7"
+          test "$(node -p 'require("./package.json").version')" = "4.2.8"
           test "$(node tools/verify-observation-qualification.js --runtime-hash)" = "$(node -p 'require("./docs/maintainer/OBSERVATION_QUALIFICATION.json").runtimeSha256')"
           node tools/verify-observation-qualification.js
           npm ci --ignore-scripts
@@ -33,15 +33,15 @@ jobs:
       - name: Validate the packed release
         run: |
           npm pack --ignore-scripts
-          sha256sum -c <<< "bc3594ec23c7bc48ae1255b42421870fed088a1248b70d359d74ac9a20d9f06e  homebridge-giv-iog-local-4.2.7.tgz"
+          sha256sum -c <<< "994e700b6b2c5acf39b80c629558518a35afc35acc5b45179181aba273a4fc3d  homebridge-giv-iog-local-4.2.8.tgz"
           mkdir verified-package
-          tar -xzf homebridge-giv-iog-local-4.2.7.tgz -C verified-package
+          tar -xzf homebridge-giv-iog-local-4.2.8.tgz -C verified-package
           ln -s "$PWD/node_modules" verified-package/package/node_modules
           cd verified-package/package
           node tools/verify-release.js
           node tools/verify-release-notes.js
-          TZ=Europe/London node --test tools/iog-timing.test.js tools/iog-qualification.test.js tools/iog-cap.test.js tools/iog-supporting-load.test.js tools/iog-release-journey.test.js tools/iog-stable-release.test.js
+          TZ=Europe/London node --test tools/free-observation.test.js tools/wallbox-*.test.js tools/iog-timing.test.js tools/iog-qualification.test.js tools/iog-cap.test.js tools/iog-supporting-load.test.js tools/iog-release-journey.test.js tools/iog-stable-release.test.js
           npm run test:hap
           TZ=Europe/London node --test tools/marstek-charging.test.js tools/venus-stop-safety.test.js tools/stop-episode-recovery.test.js tools/site-eco.test.js tools/priority-journeys.test.js
       - name: Publish stable package with provenance
-        run: npm publish homebridge-giv-iog-local-4.2.7.tgz --access public --tag latest --provenance
+        run: npm publish homebridge-giv-iog-local-4.2.8.tgz --access public --tag latest --provenance
