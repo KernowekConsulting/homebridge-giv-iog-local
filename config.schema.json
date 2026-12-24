@@ -1439,6 +1439,16 @@
         "maximum": 65535,
         "description": "Use the Local API port shown in the Marstek app. Usually 30000."
       },
+      "wallboxBatteryControl": {
+        "title": "Wallbox battery control for Intelligent Octopus Go",
+        "type": "boolean", "default": false,
+        "description": "For a single CH AIO. Use Charge mode with EV evidence and Home/Load including your Wallbox. Save, then sign in on the Wallbox tab. New bonus charging waits for measured progress and Octopus confirmation. A disconnected charger account blocks new bonus battery charges. Cheap Overnight remains independent."
+      },
+      "powerUpBatteryControl": {
+        "title": "Charge both batteries during joined Power Up sessions",
+        "type": "boolean", "default": false,
+        "description": "Requires IOG Charge mode, EV evidence, a single 6 kW AIO, Gateway and commissioned Venus Local API with site coordination. Allow for one EV charger up to 7.4 kW. Use only with one eligible meter on this Octopus account. Charge towards 100% even when the EV is idle. Only extra usage earns rewards. The 15.9 kW Free import budget cannot prevent momentary spikes."
+      },
       "enableIogEvidenceMvp": {
         "title": "Enable IOG control outside Cheap Overnight",
         "type": "boolean",
@@ -1594,6 +1604,8 @@
             },
             "enableIogEvidenceMvp",
             "iogCtIncludesEv",
+            "wallboxBatteryControl",
+            "powerUpBatteryControl",
             "iogDeviceId"
           ]
         }

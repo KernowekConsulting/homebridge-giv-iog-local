@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {decode,project,observer}=require('../lib/free-observation');
+const {decode,project,createFeed}=require('../lib/power-up');
 const {evaluate}=require('../lib/iog-qualification');
 const start=Date.parse('2026-12-24T14:00Z'),end=start+3600000;
 const event={eventId:'fixture',eventType:'TURN_UP',startAt:'2026-12-24T14:00:00Z',endAt:'2026-12-24T15:00:00Z'};
@@ -48,13 +48,13 @@ test('joined event across idle and drawing SMART dispatches leaves supplier proo
 test('poll, withdrawal, 429 backoff and shutdown isolated from IOG',async()=>{
  let t=start,count=0;const logs=[];
  const p={config:{marstekControlEnabled:true,iogCtIncludesEv:true,marstekDevices:[{id:'v'}],marstekShadowBatteryId:'v'},health:{state:'online'},marstek:{gatewayFeed:{}},applianceControl:{features:{},masterGateSatisfied:true,octopusAccountNumber:'secret'},log:{warn:(_,json)=>logs.push(JSON.parse(json))},octopusState:Object.freeze({qualification:Object.freeze({active:false})}),emergencyHeld:()=>false,currentControlOwner:()=>null,occurrenceStopped:()=>false};
- const monitor=observer(p,{end:end+7200000,clock:()=>t,request:async(url,opts)=>{
+ const monitor=createFeed(p,{end:end+7200000,clock:()=>t,request:async(url,opts)=>{
   count++;assert(!JSON.parse(opts.body).query.includes('mutation'));
   return count===1?Response.json(body()):count===2?Response.json(body([])):new Response(null,{status:429});
  }});
- const poll=async()=>{await monitor.refresh('secret');monitor.observe(meter(t))};
- await poll();assert.equal(logs.at(-1).venusW,2500);assert.equal(logs.at(-1).iog,false);
- t+=120000;await poll();assert.equal(logs.at(-1).reason,'outside');
+ const poll=async()=>{await monitor.refresh('secret');return project(monitor.snapshot(),t,meter(t),limits)};
+ assert.equal((await poll()).venusW,2500);assert.equal(p.octopusState.qualification.active,false);
+ t+=120000;assert.equal((await poll()).reason,'outside');
  t+=900000;await poll();t+=3599000;await poll();assert.equal(count,3);
  monitor.stop();t+=3000;await poll();assert.equal(count,3);assert(!JSON.stringify(logs).includes('secret'));
 });
@@ -63,7 +63,7 @@ test('real poll succeeds while Free API stalls or fails, no credential leakage',
  const p=Object.assign(Object.create(P.prototype),{config:{},applianceControl:{octopusPollSeconds:120,cheapStart:'23:30',cheapEnd:'05:30',features:{octopusSmartWindows:true},octopusAccountNumber:'fixture',octopusApiKey:'fixture'},health:{state:'offline'},octopusState:{},log:{warn:()=>{}},getOctopusToken:async()=>'fixture',getOctopusIogObservation:async()=>({dispatches:[],capMode:'UNKNOWN'})});
  let resolve;
  const request=()=>new Promise(res=>resolve=res);
- p.wallboxObserver={reconcile(){},free:observer(p,{clock:()=>start,end,request})};
+ p.powerUpFeed=createFeed(p,{clock:()=>start,end,request});
  await p.pollOctopusDispatches(true);
  assert.equal(p.octopusState.lastPollOk,true);
  assert.equal(typeof resolve,'function');

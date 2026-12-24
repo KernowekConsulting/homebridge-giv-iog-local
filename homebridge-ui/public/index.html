@@ -2,17 +2,31 @@
 <style>.givhome-venus-settings[hidden],.givhome-venus-setup[hidden],.givhome-venus-setup-open[hidden],#givhome-settings-tabs[hidden]{display:none!important}</style>
 <nav id="givhome-settings-tabs" class="mb-3" aria-label="GivHome settings" hidden><button id="givhome-main-tab" type="button" class="btn btn-primary" aria-pressed="true">GivHome</button> <button id="givhome-marstek-tab" type="button" class="btn btn-secondary" aria-pressed="false">Marstek</button> <button id="givhome-wallbox-tab" type="button" class="btn btn-secondary" aria-pressed="false">Wallbox</button></nav>
 <section id="wallbox-panel" hidden class="card p-3 mb-3">
-  <h5>Wallbox monitoring</h5>
-  <p>Compare seven days of Wallbox readings with Intelligent Octopus Go in the GivHome Flight Log. GivHome leaves the car, batteries and charging schedules unchanged. Wallbox does not report your BMW’s battery percentage here.</p>
-  <p>Optional BMW and Intelligent Octopus Go trial. GivHome also checks joined Octopus Power Up sessions and models battery charging even if the EV cannot charge. The 15.9 kW import ceiling applies only to the Free simulation. Rewards depend on extra usage. Keep your BMW timer in place.</p>
+  <style>
+    #wallbox-panel{max-width:38rem;margin:1rem auto;line-height:1.5}
+    #wallbox-login label{display:block;font-weight:650;margin:1.1rem 0 .4rem}
+    #wallbox-login input{box-sizing:border-box;display:block;width:100%;min-height:50px;padding:.7rem .9rem;font-size:17px;border:2px solid #797087!important;border-radius:9px;color:#211839!important;background:#fff!important}
+    #wallbox-login input::placeholder{color:#645c70;opacity:1}
+    #wallbox-login input:focus{outline:3px solid #ad8df4;outline-offset:2px}
+    #wallbox-login .wb-entry{position:relative}
+    #wallbox-login #wallbox-password{padding-right:5rem}
+    #wallbox-show{position:absolute;right:4px;top:4px;min-height:42px;padding:0 12px;background:#eee6ff;color:#472394;border:0;border-radius:6px;font-weight:600}
+    #wallbox-connect{width:100%;min-height:48px;font-weight:600}
+    #wallbox-status{margin-bottom:.3rem}
+  </style>
+  <h5>Wallbox &amp; BMW</h5>
+  <p>Enable Wallbox battery control in Intelligent Octopus Go settings and save. Sign in here with your myWallbox account. GivHome controls home batteries only. Octopus retains control of the charger.</p>
   <p id="wallbox-status" role="status" aria-live="polite">Checking connection…</p>
   <div id="wallbox-login" hidden>
-    <label for="wallbox-email">Wallbox email</label>
-    <input id="wallbox-email" class="form-control mb-3" type="email" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <label for="wallbox-email">Wallbox email address</label>
+    <input id="wallbox-email" type="email" placeholder="you@example.com" autocomplete="username" autocapitalize="none" spellcheck="false">
     <label for="wallbox-password">Wallbox password</label>
-    <input id="wallbox-password" class="form-control mb-2" type="password" autocomplete="off">
-    <p class="small">GivHome uses your password once to sign in. It keeps renewable access tokens in a private file on this Homebridge host until you disconnect or the trial expires. Start and disconnect take effect independently of Save.</p>
-    <button type="button" class="btn btn-primary" id="wallbox-connect">Connect and start 7-day observation</button>
+    <div class="wb-entry">
+      <input id="wallbox-password" type="password" placeholder="Enter your password" autocomplete="current-password">
+      <button id="wallbox-show" type="button" aria-controls="wallbox-password" aria-pressed="false">Show</button>
+    </div>
+    <p class="small mt-3">Your password is used once. GivHome stores renewable access tokens privately on this Homebridge host until you disconnect.</p>
+    <button type="button" class="btn btn-primary" id="wallbox-connect">Connect Wallbox</button>
   </div>
   <div><button type="button" class="btn btn-secondary" id="wallbox-disconnect" hidden>Disconnect and remove local tokens</button>
   <button type="button" class="btn btn-link" id="wallbox-refresh">Check status</button></div>

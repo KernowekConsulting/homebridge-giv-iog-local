@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.2.9
+
+- Replace the Wallbox trial with optional IOG home battery control and clearer sign-in fields. Existing accounts must reconnect.
+- Add independent charging for joined Power Up sessions with a site import budget and priority for Cheap Overnight.
+
 ## 4.2.8
 
 - Add an optional seven-day Wallbox/BMW observation for Intelligent Octopus Go and model joined Power Up sessions in Flight Logs.

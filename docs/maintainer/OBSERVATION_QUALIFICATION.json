@@ -1,14 +1,14 @@
 {
-  "version": "4.2.8",
+  "version": "4.2.9",
   "status": "release-validated",
-  "runtimeSha256": "61777e2aae4679cca6261dfa4534cf1c7b830c6761600f876a37e55e5a9c76aa",
-  "evidence": "docs/maintainer/VALIDATION_4.2.8.md",
+  "runtimeSha256": "0dc96fd530627c6d5a32a9134daa5dc7e068dc47a13af3fb8c86fccebcd04945",
+  "evidence": "docs/maintainer/VALIDATION_4.2.9.md",
   "stableReadiness": {
-    "version": "4.2.8",
+    "version": "4.2.9",
     "authorisedBy": "project owner",
     "authorisedOn": "2026-12-24",
     "channel": "stable",
-    "scope": "optional-wallbox-bmw-iog-observation",
+    "scope": "optional-wallbox-bmw-power-up-control",
     "commissioningRequired": true,
     "physicalControlValidationClaimed": false,
     "resourceBudgetsClaimed": false

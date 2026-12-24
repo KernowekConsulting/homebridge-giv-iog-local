@@ -75,23 +75,23 @@ test('provider backoff and unavailable supervisor errors are contained',async()=
  if(n++)throw Error('hidden');throw {status:429};
  }});await m.tick();t+=3599999;await m.tick();assert.equal(n,1);t++;await m.tick();assert.equal(n,2);assert.equal(records[1].wallbox,'unavailable');assert(!JSON.stringify(records).includes('hidden'));
 });
-test('no opt-in means no observer, no timer added',ctx=>{
- ctx.mock.method(global,'setInterval',()=>({}));const {p}=rig();p.startApplianceAutomationLoops();assert.equal(p.wallboxObserver,undefined);
+test('no opt-in means no createFeed, no timer added',ctx=>{
+ ctx.mock.method(global,'setInterval',()=>({}));const {p}=rig();p.startApplianceAutomationLoops();assert.equal(p.wallboxMonitor,undefined);
 });
 test('opt-in platform hook leaves automation interval alone and leaves Octopus untouched',async ctx=>{
- const {p,records}=rig();p.inverterSerial='fixture';
+ const {p,records}=rig();p.inverterSerial='fixture';p.config.wallboxBatteryControl=true;
  const fs=require('node:fs'),dir=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'wb-'));
  p.getStoragePath=()=>dir;ctx.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
- require('../lib/wallbox-account').account(dir,p.inverterSerial).save({generation:'one',chargerId:1,ttl:Date.now()+90000,end:Date.now()+600000,token:'fixture'});
+ require('../lib/wallbox-account').account(dir,p.inverterSerial).save({control:true,generation:'one',chargerId:1,ttl:Date.now()+90000,end:Date.now()+600000,token:'fixture'});
  const before=JSON.stringify(p.octopusState);
  let timers=0;
  ctx.mock.method(global,'setInterval',()=>{timers++;return {}});
  ctx.mock.method(global,'fetch',async()=>Response.json({status_id:193,charging_power:7}));
  p.startApplianceAutomationLoops();
  await new Promise(resolve=>setImmediate(resolve));
- p.wallboxObserver.stop();
+ p.wallboxMonitor.stop();
  assert.equal(timers,1);assert.equal(records.length,1);
- assert(records[0].shadowOnly);assert.equal(records[0].wallbox,"charging");
+ assert(!records[0].shadowOnly);assert.equal(records[0].wallbox,"charging");
  assert.equal(JSON.stringify(p.octopusState),before);
 });
 test('a previous half-hour fetch, trickle and contradictory load do not corroborate EV charging',()=>{

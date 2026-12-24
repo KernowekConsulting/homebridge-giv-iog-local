@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {trial}=require('../lib/iog-wallbox-trial');
+const {qualifyWallbox}=require('../lib/iog-wallbox-policy');
 const {evaluate,HALF}=require('../lib/iog-qualification');
 const {normalise,evidence,createMonitor}=require('../lib/iog-wallbox-monitor');
 const Platform=require('../index').GivHomeModbusPlatform;
@@ -23,7 +23,7 @@ function rig(){
   s.qualification=evaluate({enabled:true,nowMs:t,cap:s.capEvidence,reading:s.observation.reading,
    dispatches:s.observation.dispatches,previous:s.qualification?.record,ct:{includesEv:true,loadW:7300,measuredAtMs:t}});
   const before=JSON.stringify(s);
-  const a=trial(p,evidence(p,normalise(raw,t),t),state);state=a.state;
+  const a=qualifyWallbox(p,evidence(p,normalise(raw,t),t),state);state=a.state;
   assert.equal(JSON.stringify(s),before);return a.advice;
  }
  return {step,p};
@@ -61,7 +61,7 @@ test('success cannot survive manual stop or a fresh half hour',()=>{
  const {step}=rig();step(1);step(92);assert.equal(step(120,edit),'hold')}
  const {step}=rig();step(1);step(92);assert.equal(step(1801),'protect-only');
 });
-test('observer logs the proposed transition with no additional reads on Octopus reconciliation',async()=>{
+test('createFeed logs the proposed transition with no additional reads on Octopus reconciliation',async()=>{
  const {p,step}=rig();let t=start+1000,n=0;const rows=[];p.log={warn:(_,s)=>rows.push(JSON.parse(s))};
  const m=createMonitor(p,{clock:()=>t,read:async()=>({connected:true,state:'Charging',checked:t,kW:7,sessionKWh:++n})});
  step(1);await m.tick();m.reconcile();t=start+92000;step(92);await m.tick();
@@ -71,7 +71,7 @@ test('delayed reply to a ten-second 7 kW pulse is too little energy even with ma
  const {step}=rig();step(1);assert.equal(step(32,(p,s,w)=>w.sessionKWh=.021),'protect-only');
 });
 test('early confirmation limited to one per half-hour and excluded near the deadline',()=>{
- const {cadence}=require('../lib/iog-wallbox-trial');
+ const {cadence}=require('../lib/iog-wallbox-policy');
  const check=(t,last,fast)=>cadence({state:{anchor:{at:t},start},why:'first-joint-reading'},t,last,fast);
  assert.equal(check(start,null,false).delay,90000);
  const c=check(start,null,true);assert.equal(c.delay,30000);
