@@ -140,8 +140,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.11',
-      stage: 'GivHome 4.2.11'
+      version: '4.2.12',
+      stage: 'GivHome 4.2.12'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -4963,7 +4963,7 @@ class GivHomeModbusPlatform {
     const publishDurationMs = this.beta9PerfNowMs() - publishStarted;
     try { this.observeSolarTelemetry(model); } catch { /* Learning must never change poll success. */ }
     this.log.info('[Beta9Perf] poll modbusMs=%s publishMs=%s characteristicUpdates=%s', durationMs, publishDurationMs.toFixed(1), publishStats?.attempts ?? 'unknown');
-    this.requestIogEvidenceReconciliation();
+    this.requestIogEvidenceReconciliation(true);
 
     if (this.advancedDiagnostics || previousFailures > 0) {
       this.log.info(

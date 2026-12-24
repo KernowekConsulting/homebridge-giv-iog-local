@@ -1,5 +1,3 @@
-## Optional Wallbox/BMW battery control for Intelligent Octopus Go
+## More reliable Intelligent Octopus Go bonus charging with Wallbox
 
-You can now sign in to myWallbox from Homebridge on your trusted home network. Open GivHome → Wallbox and select **Connect Wallbox**. Then enable **Wallbox battery control** under Intelligent Octopus Go and save.
-
-On a supported single All in One, GivHome checks that your car is taking power before starting a bonus home battery charge. Octopus still controls the charger. Cheap Overnight is unchanged.
+GivHome now rechecks a pending Wallbox bonus charge as soon as a fresh Home/Load reading arrives. This helps avoid missed smart slots while keeping EV charging checks and Cheap Overnight unchanged.

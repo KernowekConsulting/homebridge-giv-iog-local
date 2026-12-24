@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.12
+
+- GivHome now rechecks a pending Wallbox bonus charge as soon as a fresh Home/Load reading arrives. This helps avoid missed smart slots while keeping EV charging checks and Cheap Overnight unchanged.
+
 ## 4.2.11
 
 - Connect myWallbox over a trusted home network before enabling optional Intelligent Octopus Go battery control. GivHome encrypts the sign-in details in the browser.
