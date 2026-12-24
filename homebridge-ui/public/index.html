@@ -15,9 +15,10 @@
     #wallbox-status{margin-bottom:.3rem}
   </style>
   <h5>Wallbox &amp; BMW</h5>
-  <p>Enable Wallbox battery control in Intelligent Octopus Go settings and save. Sign in here with your myWallbox account. GivHome controls home batteries only. Octopus retains control of the charger.</p>
+  <p>Connect your myWallbox account here. To use it, enable Wallbox battery control under Intelligent Octopus Go and save. GivHome controls home batteries only. Octopus retains control of the charger.</p>
   <p id="wallbox-status" role="status" aria-live="polite">Checking connection…</p>
   <div id="wallbox-login" hidden>
+    <p id="wallbox-local" hidden class="small mt-2">Use only on your trusted home network. GivHome encrypts your sign-in details, but HTTP cannot verify this page.</p>
     <label for="wallbox-email">Wallbox email address</label>
     <input id="wallbox-email" type="email" placeholder="you@example.com" autocomplete="username" autocapitalize="none" spellcheck="false">
     <label for="wallbox-password">Wallbox password</label>
@@ -35,5 +36,6 @@
 <script src="config-migration.js"></script>
 <script src="commissioning-ui.js"></script>
 <script src="marstek-settings-ui.js"></script>
+<script src="tweetnacl-1.0.3.min.js"></script>
 <script src="wallbox-ui.js"></script>
 <script src="ui.js"></script>

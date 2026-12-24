@@ -2,11 +2,24 @@
 
 GivHome brings compatible GivEnergy systems into Apple Home. You can also add a Marstek Venus E 3.0 alongside a compatible GivEnergy All in One and Gateway.
 
-Read the [4.2.5 release notes](RELEASE_NOTES.md) or [set up Marstek Venus E 3.0](docs/MARSTEK_SETUP.md).
+Read the [latest release notes](RELEASE_NOTES.md) or [set up Marstek Venus E 3.0](docs/MARSTEK_SETUP.md).
 
 It talks locally to the inverter over Modbus TCP, brings Octopus Energy information into the decisions that matter, keeps local energy history and can forecast tomorrow's solar generation.
 
 That is where the project is now. It started with a much simpler problem.
+
+## Using Wallbox with Intelligent Octopus Go
+
+If your BMW is plugged in but has reached its charge limit, a smart slot may still appear in the Octopus app. Optional Wallbox battery control checks for charging progress alongside Octopus and home meter readings before allowing a new bonus battery charge.
+
+This option needs a single CH All in One, a myWallbox account with one charger and Intelligent Octopus Go set up in GivHome.
+
+1. In Homebridge, open **Plugins → GivHome → Wallbox**. Enter your myWallbox email and password and select **Connect Wallbox**.
+2. Under **GivHome → Intelligent Octopus Go**, enable smart slot protection and choose **Charge towards the IOG target**. Check that Charge Cap is on in the Octopus app.
+3. Only confirm **GivEnergy Home/Load includes the EV charger** if your meter sees the car charging. Enable **IOG control outside Cheap Overnight** and **Wallbox battery control for Intelligent Octopus Go**. Save and follow any restart prompt.
+4. Reopen **Wallbox** and select **Check status**. Keep the car timer in place while checking your first sessions. Octopus controls the charger. GivHome cannot see the BMW battery percentage.
+
+Use HTTPS where available. Only use local HTTP on a trusted home network. GivHome encrypts your sign-in details, but HTTP cannot verify the page itself.
 
 ## Why we built it
 
@@ -24,7 +37,7 @@ Those two ideas shaped GivHome v4: **understand what the inverter is really doin
 
 **Action required:** review your IOG settings after updating. Additional battery control outside Cheap Overnight is off by default. It requires fresh enabled Charge Cap evidence, actual EV charging evidence and supporting Home/Load. GivHome reads your Octopus setting without changing it. See the [v4.2.5 IOG guide](docs/USER_GUIDE_4.2.5.md).
 
-This is **4.2.5** of `homebridge-giv-iog-local`. It keeps the established `GivHomeModbus` Homebridge platform alias and existing accessory UUID recipes so an upgrade can reuse cached accessories rather than creating replacements. Read the release notes for Emergency Stop, Solar-Aware Cheap Overnight, action ownership and remaining model/firmware limits.
+This is **4.2.11** of `homebridge-giv-iog-local`. It keeps the established `GivHomeModbus` Homebridge platform alias and existing accessory UUID recipes so an upgrade can reuse cached accessories rather than creating replacements. Read the release notes for Emergency Stop, Solar-Aware Cheap Overnight, action ownership and remaining model/firmware limits.
 
 The optional [local learning foundation](docs/SOLAR_OBSERVATION.md) begins observing this installation for future Automatic Solar-Aware Cheap Overnight. It does not choose targets or enable automatic charging. Learning is enabled by default and can be disabled in Plugin Config. Its data stays on your device and is not sent to the developer.
 

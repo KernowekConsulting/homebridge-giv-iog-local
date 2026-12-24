@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.11
+
+- Connect myWallbox over a trusted home network before enabling optional Intelligent Octopus Go battery control. GivHome encrypts the sign-in details in the browser.
+
 ## 4.2.10
 
 - Enforce the previous control deadline even if a timer fires early or runs late. Supersedes 4.2.9, which did not reach npm.

@@ -1442,7 +1442,7 @@
       "wallboxBatteryControl": {
         "title": "Wallbox battery control for Intelligent Octopus Go",
         "type": "boolean", "default": false,
-        "description": "For a single CH AIO. Use Charge mode with EV evidence and Home/Load including your Wallbox. Save, then sign in on the Wallbox tab. New bonus charging waits for measured progress and Octopus confirmation. A disconnected charger account blocks new bonus battery charges. Cheap Overnight remains independent."
+        "description": "For a single CH AIO. Use Charge mode with EV evidence and Home/Load including your Wallbox. Connect your account on the Wallbox tab, then enable this setting and save. New bonus charging waits for measured progress and Octopus confirmation. A disconnected charger account blocks new bonus battery charges. Cheap Overnight remains independent."
       },
       "powerUpBatteryControl": {
         "title": "Charge both batteries during joined Power Up sessions",

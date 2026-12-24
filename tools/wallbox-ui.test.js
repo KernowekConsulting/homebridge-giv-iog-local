@@ -14,11 +14,11 @@ function rig(t,opts={}){
   if(url.endsWith('groups'))return Response.json({result:{groups:[{chargers:opts.multiple?[{id:1},{id:2}]:[{id:1}]}]}});
   return Response.json({charger_id:opts.mismatch?2:1,status_id:164});
  });
- return {calls,dir,send,connect:()=>send({action:'connect',email:'a@b.invalid',password:'private-password'}),config,raw,store:account(dir,'fixture')};
+ return {calls,dir,send,connect:async()=>send(await seal(send)),config,raw,store:account(dir,'fixture')};
 }
 test('UI-only setup saves tokens privately, leaves config untouched, reconnects and disconnects',async t=>{
  const r=rig(t);assert.equal((await r.send({action:'status'})).state,'off');assert.equal(r.calls.length,0);
- const v=await r.connect();assert.deepEqual(Object.keys(v).sort(),['state']);assert.equal(v.state,'connected');
+ const v=await r.connect();assert.deepEqual(Object.keys(v).sort(),['enabled','state']);assert.equal(v.enabled,true);assert.equal(v.state,'connected');
  assert.equal(r.calls.length,3);assert(r.calls.every(([,method,redirect])=>method==='GET'&&redirect==='error'));
  assert.equal(fs.readFileSync(r.config,'utf8'),r.raw);
  const file=path.join(r.dir,fs.readdirSync(r.dir).find(f=>f.startsWith('.givhome')));
@@ -37,14 +37,44 @@ test('disconnect during refresh prevents recreating credentials',async t=>{
  }));
  assert.equal(r.store.current(),null);
 });
-for(const secure of [false,true])test('plugin tab private entry with secure context '+secure,async()=>{
- const els={},calls=[];const window={isSecureContext:secure},getElementById=id=>els[id]??={checkValidity:()=>true};
- const homebridge={request:async(route,p)=>{calls.push(p.action);return {state:p.action==='connect'?'connected':'off',end:Date.now()}}};
- vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../homebridge-ui/public/wallbox-ui.js'),'utf8'),{window,document:{getElementById},homebridge});
+async function seal(send){
+ const n=require('../homebridge-ui/public/tweetnacl-1.0.3.min.js');
+ const {publicKey}=await send({action:'challenge'}),p=n.box.keyPair(),nonce=n.randomBytes(24);
+ const box=n.box(Buffer.from(JSON.stringify({email:'a@b.invalid',password:'private-password'})),nonce,Uint8Array.from(publicKey),p.secretKey);
+ return {action:'connect',publicKey:[...p.publicKey],nonce:[...nonce],box:[...box]};
+}
+test('rejects plaintext, tampering, replay and expired challenges before sign-in',async t=>{
+ const r=rig(t),reject=async body=>assert.equal((await r.send(body)).state,'failed');
+ await reject({action:'connect',email:'a@b.invalid',password:'private-password'});
+ const body=await seal(r.send);body.box[1]^=1;await reject(body);body.box[1]^=1;await reject(body);
+ const expired=await seal(r.send),later=Date.now()+31000;
+ t.mock.method(Date,'now',()=>later);await reject(expired);assert.equal(r.calls.length,0);
+});
+for(const [url,allowed,referrer='',rng=true] of [
+ ['https://example.com',true],['http://192.168.0.28:8581',true],['http://givhome-pi.local',true],
+ ['about:srcdoc',true,'http://192.168.0.28:8581/'],['http://192.168.0.28.example.com',false],
+ ['http://example.com',false],['http://192.168.0.28:8581',true,'',false]
+])test('browser sign-in '+url+' RNG '+rng,async t=>{
+ const r=rig(t),config=JSON.parse(r.raw);delete config.platforms[0].wallboxBatteryControl;
+ const before=JSON.stringify(config);fs.writeFileSync(r.config,before);
+ const els={},calls=[],secure=url.startsWith('https:'),window={isSecureContext:secure,location:new URL(url),crypto:rng?require('node:crypto').webcrypto:null};
+ const getElementById=id=>els[id]??={checkValidity:()=>true};
+ const homebridge={request:async(route,p)=>{
+  assert.equal(route,'/wallbox/control');assert(!/private-password|a@b/.test(JSON.stringify(p)));
+  calls.push(p.action);return r.send(JSON.parse(JSON.stringify(p)));
+ }};
+ const ctx=vm.createContext({window,self:window,URL,Uint8Array,TextEncoder,document:{getElementById,referrer},homebridge});
+ for(const file of ['tweetnacl-1.0.3.min.js','wallbox-ui.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../homebridge-ui/public',file),'utf8'),ctx);
  const ui=window.GivHomeWallbox.mount();assert.equal(calls.length,0);ui.show(true);await new Promise(r=>setImmediate(r));
- assert.equal(els['wallbox-login'].hidden,false);assert.equal(els['wallbox-password'].disabled,!secure);
- if(secure){els['wallbox-show'].onclick();assert.equal(els['wallbox-password'].type,'text');els['wallbox-show'].onclick();assert.equal(els['wallbox-password'].type,'password')}els['wallbox-password'].value='private';els['wallbox-email'].value='a@b.test';
- await els['wallbox-connect'].onclick();assert.deepEqual(calls,secure?['status','connect']:['status']);
- if(secure){assert.equal(els['wallbox-password'].value,'');await els['wallbox-disconnect'].onclick();assert.equal(calls.at(-1),'disconnect')}
+ assert.equal(els['wallbox-login'].hidden,false);assert.equal(els['wallbox-password'].disabled,!allowed);
+ assert.equal(els['wallbox-local'].hidden,secure||!allowed);
+ if(allowed){els['wallbox-show'].onclick();assert.equal(els['wallbox-password'].type,'text');els['wallbox-show'].onclick();assert.equal(els['wallbox-password'].type,'password')}
+ els['wallbox-password'].value='private-password';els['wallbox-email'].value='a@b.invalid';
+ await els['wallbox-connect'].onclick();assert.deepEqual(calls,!allowed?['status']:rng?['status','challenge','connect']:['status','challenge']);
+ if(allowed&&rng){
+  assert.match(els['wallbox-status'].textContent,/To enable/);
+  assert.equal(els['wallbox-password'].value,'');await els['wallbox-disconnect'].onclick();assert.equal(calls.at(-1),'disconnect');
+ }else assert.equal(r.calls.length,0);
+ assert.equal(fs.readFileSync(r.config,'utf8'),before);
  ui.show(false);assert.equal(els['wallbox-password'].value,'');
 });
