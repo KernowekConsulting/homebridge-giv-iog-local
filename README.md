@@ -30,7 +30,7 @@ You can start with just the battery reading. GivHome v4 works locally without Gi
 
 ## About this repository
 
-The current stable plugin is **v4**. The default branch still contains the older v3 code. Install through Homebridge to get the stable release. Developers can browse the [v4.2.13 source](https://github.com/KernowekConsulting/homebridge-giv-iog-local/tree/v4.2.13) or choose a tag from [Releases](https://github.com/KernowekConsulting/homebridge-giv-iog-local/releases).
+The current stable plugin is **v4**. Install through Homebridge to get the stable release. Developers can browse the [v4.2.13 source](https://github.com/KernowekConsulting/homebridge-giv-iog-local/tree/v4.2.13) or choose a tag from [Releases](https://github.com/KernowekConsulting/homebridge-giv-iog-local/releases).
 
 The v3 line uses Apache-2.0. The v4 line uses GPL-3.0-or-later. See [trade marks](TRADEMARKS.md) for use of the GivHome and Kernowek Consulting names.
 
