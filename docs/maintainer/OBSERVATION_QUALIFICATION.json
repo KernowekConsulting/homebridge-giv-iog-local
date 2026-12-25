@@ -1,14 +1,14 @@
 {
-  "version": "4.2.13",
+  "version": "4.2.14",
   "status": "release-validated",
-  "runtimeSha256": "705dc127f327cfacf58d29b7701df2e49979c6fddca62cda2b68101ecebfe022",
-  "evidence": "docs/maintainer/VALIDATION_4.2.13.md",
+  "runtimeSha256": "c8476afaa7ea2eb2d1ba8575d6e66f5070b2bc9bb4386c78d42f22c19e34d6ce",
+  "evidence": "docs/maintainer/VALIDATION_4.2.14.md",
   "stableReadiness": {
-    "version": "4.2.13",
+    "version": "4.2.14",
     "authorisedBy": "project owner",
-    "authorisedOn": "2026-12-24",
+    "authorisedOn": "2026-12-25",
     "channel": "stable",
-    "scope": "optional-wallbox-bmw-power-up-control",
+    "scope": "power-up-session-recovery",
     "commissioningRequired": true,
     "physicalControlValidationClaimed": false,
     "resourceBudgetsClaimed": false

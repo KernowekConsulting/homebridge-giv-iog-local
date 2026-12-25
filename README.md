@@ -6,7 +6,7 @@ See how much charge you have left, choose how full you’d like your battery by 
 
 ## Already using Power Up?
 
-Update to **4.2.13 or later** before your next session. Versions 4.2.8, 4.2.10, 4.2.11 and 4.2.12 are deprecated on npm. The fault affected Power Up monitoring in 4.2.8 and automatic Power Up charging in the other three releases. [Check your Power Up settings](docs/POWER_UP.md).
+Update to **4.2.14 or later** for quicker recovery after a brief interruption. Version 4.2.13 fixed the session check. Versions 4.2.8, 4.2.10, 4.2.11 and 4.2.12 are deprecated on npm. The fault affected Power Up monitoring in 4.2.8 and automatic Power Up charging in the other three releases. [Check your Power Up settings](docs/POWER_UP.md).
 
 ## Get your first reading
 

@@ -2,7 +2,7 @@
 
 **Join the session with Octopus first.** GivHome checks which sessions you’ve joined. It can’t join one for you. Once you’ve set up Power Up charging, you don’t need to create a separate charge schedule for each session.
 
-**Update to 4.2.13 or later.** The session check failed in 4.2.8 (monitoring only), 4.2.10, 4.2.11 and 4.2.12. All four are deprecated on npm.
+**Update to 4.2.14 or later.** Version 4.2.13 fixed the session check. It failed in 4.2.8 (monitoring only), 4.2.10, 4.2.11 and 4.2.12. All four are deprecated on npm.
 
 ## Before you switch it on
 
@@ -20,9 +20,15 @@ Suppose you’ve joined a Power Up session from 10:00 to 11:00. Octopus also sch
 
 [Cheap Overnight](OVERNIGHT.md) takes priority during your configured overnight window when enabled.
 
+## What if you’ve joined two sessions in a row?
+
+Join both in Octopus. If the first ends at 15:00 and the second starts at 15:00, GivHome can keep charging across the hour. If there’s a gap, or it can’t confirm you’ve joined the second session, it won’t extend the first.
+
+If a reading goes stale, charging may pause. GivHome checks again and can resume within the session once the readings are fresh and the safety checks pass. If you stopped charging yourself, it respects that stop.
+
 ## Why might only one battery start?
 
-GivHome leaves room for the car and other household demand. The All in One gets priority. Venus can use the remaining capacity. If a large appliance switches on, charging can reduce or pause.
+GivHome accounts for household demand. When Wallbox confirms the car is idle and Octopus shows no active or imminent smart slot, GivHome can use more of the available power for the batteries. During a smart slot it leaves room for the car. The All in One gets priority. Venus can use the remaining capacity. If a large appliance switches on, charging can reduce or pause.
 
 The **15.9 kW import budget applies only to Power Up**. A lower configured site limit takes precedence. Brief spikes are possible.
 
