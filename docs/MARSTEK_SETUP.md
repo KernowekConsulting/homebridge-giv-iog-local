@@ -33,3 +33,13 @@ After a firmware update, go back to **Marstek Integration** and run the battery 
 If a test command is accepted but power stays at 0 W, check that Venus has mains power and can charge or discharge from its own app. If GivHome cannot confirm a stop, check the battery’s power and mode in the Marstek app before retrying.
 
 Agile Export is available in planning mode on sites using Marstek Integration.
+
+## Which batteries will charge?
+
+Check each battery’s power reading as well as the combined percentage. One battery can reach its target while the other is still charging.
+
+- [Cheap Overnight](OVERNIGHT.md) uses your overnight settings.
+- [Intelligent Octopus Go](IOG.md) checks that your car is taking power before starting a new bonus charge.
+- [Power Up](POWER_UP.md) can charge both batteries while the car is idle. The All in One takes priority if there’s limited power available.
+
+[All guides](README.md)

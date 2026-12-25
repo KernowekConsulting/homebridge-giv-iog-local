@@ -1,24 +1,22 @@
 # GivHome user guides
 
-Start with the guide for what you want to do. Configure the plugin through the Homebridge UI.
+[Install GivHome and check your first reading](../README.md#get-your-first-reading) · [Get help](../SUPPORT.md)
 
-| I want to… | Guide |
-| --- | --- |
-| Choose my overnight battery level in Apple Home | [Night Target](CHARGE_TARGET.md) |
-| Use Intelligent Octopus Go, Flux or Agile | [Octopus features](ADVANCED_OCTOPUS.md) |
-| Adjust overnight charging for solar or use Emergency Stop | [Solar-Aware controls and Emergency Stop](BETA_CONTROLS.md) |
-| Enable, pause or reset local learning | [Local learning](SOLAR_OBSERVATION.md) |
-| Understand control safeguards and limitations | [Safety](SAFETY.md) |
-| Fix missing data or controls that will not start | [Troubleshooting](TROUBLESHOOTING.md) |
+## Which charging setting do I need?
 
-## Finding your settings
+| When you want to charge | What starts it | Where to start |
+|---|---|---|
+| During your usual overnight hours | The times you set in GivHome | [Cheap Overnight](OVERNIGHT.md) |
+| When Octopus charges your car outside those hours | A smart slot with confirmed EV charging and supporting readings | [Intelligent Octopus Go](IOG.md) |
+| During a Power Up session you’ve joined | Octopus confirms the joined session and GivHome checks the available power | [Power Up](POWER_UP.md) |
 
-Plugin Config follows the setup journey: connect your inverter, choose overnight charging and IOG protection, then set up solar and export features. Battery Care sits beside Cheap Overnight. Local Learning follows Predicted Solar — advanced, and Solar-Aware Cheap Overnight follows the forecast setup.
+If the car is full, a planned smart slot alone won’t start a new bonus battery charge. A verified Power Up session can still charge the batteries. Cheap Overnight keeps its own timetable.
 
-Open the feature you want and enable it to see its settings. Custom export days and time windows appear beside their selectors. Advanced options stay with the feature they affect. Hiding these settings preserves their saved values.
+## Add to your setup
 
-Local Learning is enabled by default and can be switched off. It does not enable automatic solar planning. Read the safety guidance before trying charge or export controls.
+- [Connect Wallbox and check your first smart slot](IOG.md#wallbox)
+- [Set up a Marstek Venus E 3.0 alongside an All in One](MARSTEK_SETUP.md)
+- [Estimate tomorrow’s solar generation](PREDICTED_SOLAR.md)
+- [Show your energy history in Eve](EVE_GRAPHS.md)
 
-For changes between versions, see the [release notes](../RELEASE_NOTES.md), [full changelog](../CHANGELOG.md) or [published releases](https://github.com/KernowekConsulting/homebridge-giv-iog-local/releases).
-
-[Maintainer records](maintainer/README.md) are kept separately from these user guides.
+[Latest release notes](https://github.com/KernowekConsulting/homebridge-giv-iog-local/releases/latest)
