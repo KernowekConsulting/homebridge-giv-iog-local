@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.14
+
+- GivHome can recover more quickly after a brief interruption during Octopus Power Up. Joined back-to-back sessions can run together. The All in One gets first call on available power, with Venus using the remaining headroom.
+
 ## 4.2.13
 
 - GivHome can once again check which Octopus Power Up sessions you’ve joined. Intelligent Octopus Go protection and Cheap Overnight are unchanged.

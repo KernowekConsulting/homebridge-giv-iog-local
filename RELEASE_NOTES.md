@@ -1,3 +1,3 @@
-## Power Up session fix
+## Power Up charging reliability
 
-GivHome can once again check which Octopus Power Up sessions you’ve joined. Intelligent Octopus Go protection and Cheap Overnight are unchanged.
+GivHome can recover more quickly after a brief interruption during Octopus Power Up. Joined back-to-back sessions can run together. The All in One gets first call on available power, with Venus using the remaining headroom.

@@ -140,8 +140,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.13',
-      stage: 'GivHome 4.2.13'
+      version: '4.2.14',
+      stage: 'GivHome 4.2.14'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -2687,10 +2687,20 @@ class GivHomeModbusPlatform {
     this.log.warn('GivHome command readback Graceful Continuity: label=%s phase=%s opportunity=%s result=fail error=%s throttled=yes nextLogAfterSeconds=%s', label, event.phase, event.opportunity, event.error || 'unknown', Math.round(this.readbackContinuityLogIntervalMs / 1000));
   }
 
-  async readChargePrestate(withAcRate = Number.isInteger(this.currentControlOwner('charge')?.before?.[313])) {
+  async readChargePrestate(withAcRate = Number.isInteger(this.currentControlOwner('charge')?.before?.[313]), freeCore = false) {
     const chargeTargetEnable = await this.readHoldingRegisters(20, 1, 'charge-target-enable');
-    const core = await this.readHoldingRegisters(94, 3, 'charge-core');
-    const powerTarget = await this.readHoldingRegisters(111, 6, 'charge-power-target');
+    // One coherent CH core bank for Free. Keep the original reads on other paths.
+    let bank;
+    if(freeCore && this.isChAioProfile()){
+      try {
+        const block=await this.readHoldingRegisters(94,23,'power-up-core');
+        if(block?.length===23)bank=block;
+      } catch(err) {
+        if (err?.code!=='ILLEGAL_DATA_ADDRESS')throw err;
+      }
+    }
+    const core = bank || await this.readHoldingRegisters(94, 3, 'charge-core');
+    const powerTarget = bank ? bank.slice(17,23) : await this.readHoldingRegisters(111, 6, 'charge-power-target');
     let slot1Target = null;
     if (this.isChAioProfile()) {
       try {
@@ -2775,7 +2785,7 @@ class GivHomeModbusPlatform {
     return { HR56: core[0], HR57: core[1], HR59: core[3], HR112: power[0], HR291: slot8[0], HR292: slot8[1], HR293: slot8[2] };
   }
 
-  async writeDirectRegister(register, value, label) {
+  async writeDirectRegister(register, value, label, freeEnableGuard) {
     if(this.marstekActivationGuard && !this.marstekActivationGuard()) throw new Error('Marstek activation revoked');
     if (this.controlStorageFault) throw new Error('Control journal unavailable; no writes sent');
     if (this.emergencyHeld() && !(this.emergencyWriting && label.startsWith('Emergency Stop '))) throw new Error('command held by Emergency Stop');
@@ -2787,7 +2797,11 @@ class GivHomeModbusPlatform {
       port: this.inverterPort,
       responseTimeoutMs: 3000,
       enablePreSendGracefulContinuity: true,
-      valid: this.marstekActivationGuard || undefined,
+      valid: typeof freeEnableGuard==='function' ? ()=>{
+        try { return !this.emergencyHeld()&&!this.emergencyInFlight&&!this.controlStorageFault&&
+          (!this.marstekActivationGuard||this.marstekActivationGuard())&&freeEnableGuard()===true; }
+        catch { return false; }
+      } : this.marstekActivationGuard || undefined,
       givPriority: this.marstekAioSession?.phase==='stopping'?100:10,
       onPreSendContinuityEvent: (event) => {
         if (event.result === 'fail') this.log.warn('GivHome command Graceful Continuity pre-send: label=%s opportunity=%s result=fail error=%s noPayloadSent=yes', label, event.opportunity, event.error || 'unknown');
@@ -2813,11 +2827,14 @@ class GivHomeModbusPlatform {
     const endHmm = dateToHmm(end);
     const source = options.label || tileOrPlan.displayName || 'Charge';
     const carePlan = options.batteryCarePlan;
-    const useAcRate = source === 'Cheap Overnight' && this.isChAioProfile() && carePlan?.active === true;
-    const original = await this.readChargePrestate(useAcRate || undefined);
-    const acRate = useAcRate ? this.overnightAioRate(carePlan, original.HR313) : null;
+    const freeLimit=source==='Power Up'&&[55,70].includes(options.freeLimit)&&this.isChAioProfile();
+    if(options.freeLimit&&!freeLimit)return false;
+    const useAcRate = freeLimit || source === 'Cheap Overnight' && this.isChAioProfile() && carePlan?.active === true;
+    const original = await this.readChargePrestate(useAcRate || undefined,source==='Power Up');
+    if(freeLimit&&(!Number.isInteger(original.HR313)||original.HR313<1||original.HR313>100))return false;
+    const acRate = freeLimit ? {percent:Math.min(options.freeLimit,original.HR313)} : useAcRate ? this.overnightAioRate(carePlan, original.HR313) : null;
     if (useAcRate && !acRate) throw new Error('Battery Care AIO rate preflight did not confirm the AC charge limit');
-    const powerPercent = !useAcRate && carePlan?.active ? carePlan.chargeRatePercent : validPercentOrDefault(options.powerPercent ?? original.HR111, 100);
+    const powerPercent = freeLimit ? original.HR111 : !useAcRate && carePlan?.active ? carePlan.chargeRatePercent : validPercentOrDefault(options.powerPercent ?? original.HR111, 100);
     const ownerTarget = source === 'Cheap Overnight' ? this.effectiveOvernightTarget()
       : source === 'Intelligent Octopus Go Home Battery Protection' ? this.applianceControl.iogChargeTargetSoc ?? 100
         : this.configuredChargeTarget ?? 100;
@@ -2832,7 +2849,25 @@ class GivHomeModbusPlatform {
       || ![original.HR111, original.HR116].every((value) => Number.isInteger(value) && value >= 0 && value <= 100)) {
       throw new Error('charge start refused: fresh charge settings are incomplete or invalid');
     }
-    if(source==='Power Up'&&(original.HR96!==0||!options.chargeAuthority?.()))return false;
+    // Only Free may wait for the next independent paired reading. No cached grant.
+    const freeStart=source==='Power Up';
+    const generation=this.emergencyGeneration;
+    const freeSafe=id=>generation===this.emergencyGeneration &&
+      (id ? this.currentControlOwner('charge')?.id===id && this.currentControlOwner('charge').phase==='starting'
+          : !this.currentControlOwner('charge')) && options.chargeAuthority?.();
+    const awaitPair=async id=>{
+      // One 8s Venus cycle plus 2.5s for gateway alignment. Check cached evidence only.
+      for(let tick=0;tick<42;tick++){
+        if(freeSafe(id))return true;
+        const f=require('./lib/bonus-control').nowDecision(this).free;
+        if(generation!==this.emergencyGeneration || this.emergencyHeld() || this.emergencyInFlight ||
+          this.currentControlOwner('pause') || this.currentControlOwner('export') ||
+          f?.end!==end.getTime() || f.reason!=='unverified-meter-or-battery')return false;
+        await new Promise(resolve=>setTimeout(resolve,250));
+      }
+      return freeSafe(id);
+    };
+    if(freeStart && (original.HR96!==0 || (!freeSafe() && !await awaitPair()) || !freeSafe()))return false;
     const action = await this.beginControlAction('charge', original,
       { HR20: targetPlan.expected.HR20, HR94: startHmm, HR95: endHmm, HR96: 1, HR111: powerPercent, HR116: targetSoc,
         ...(acRate ? { HR313: acRate.percent } : {}) },
@@ -2842,24 +2877,39 @@ class GivHomeModbusPlatform {
     if (original.HR96 === 1) await this.writeDirectRegister(96, 0, 'GivHome command charge prepare owned namespace');
     if (acRate) {
       if (original.HR313 !== acRate.percent) await this.writeDirectRegister(313, acRate.percent, 'GivHome Battery Care AC charge limit');
-    } else await this.writeDirectRegister(111, powerPercent, 'GivHome command charge HR111');
+    } else if(!freeStart||original.HR111!==powerPercent) await this.writeDirectRegister(111, powerPercent, 'GivHome command charge HR111');
     for (const write of targetPlan.establishedWrites) {
       await this.writeDirectRegister(write.register, write.value, `GivHome command charge target ${write.label}`);
     }
     await this.writeDirectRegister(94, startHmm, 'GivHome command charge HR94');
     await this.writeDirectRegister(95, endHmm, 'GivHome command charge HR95');
-    const pre = await this.readChargePrestate();
+    const pre = await this.readChargePrestate(undefined,freeStart);
     const targetVerification = verifyChargeTargetReconciliation(pre, targetPlan);
     if (pre.HR94 !== startHmm || pre.HR95 !== endHmm || pre.HR111 !== powerPercent || acRate && pre.HR313 !== acRate.percent || !targetVerification.ok) throw new Error(`charge pre-enable readback did not match target=${JSON.stringify(targetVerification.mismatches)}`);
     if (targetVerification.unsafeSpeculativeWrites.length > 0) {
       this.log.warn('GivHome AC charge target diagnostic: label=%s profile=%s mismatch=%s action=no-unsafe-speculative-write establishedControlsVerified=yes', options.label || tileOrPlan.displayName || 'Charge', targetPlan.profile, targetVerification.unsafeSpeculativeWrites.join(','));
     }
-    if (options.chargeAuthority && !options.chargeAuthority()) {
+    if(freeStart){
+      let ok=pre.HR96===0;
+      if(ok&&!freeSafe(action.id)){
+        ok=await awaitPair(action.id);
+        if(ok){
+          const check=await this.readChargePrestate(freeLimit,true);
+          ok=(!freeLimit||check.HR313===acRate.percent)&&check.HR96===0 && check.HR94===startHmm && check.HR95===endHmm &&
+             check.HR111===powerPercent && verifyChargeTargetReconciliation(check,targetPlan).ok;
+        }
+        this.log.warn('GivHome Free pre-enable recheck settings=%s',ok);
+      }
+      if(!ok||!freeSafe(action.id)){
+        await this.cleanupOwnedControl('charge','Power Up settings or fresh authority unavailable',action.id);
+        return false;
+      }
+    } else if (options.chargeAuthority && !options.chargeAuthority()) {
       await this.cleanupOwnedControl('charge', 'IOG dispatch no longer authorises charging', action.id);
       return false;
     }
-    await this.writeDirectRegister(96, 1, 'GivHome command charge HR96');
-    const post = await this.readChargePrestate();
+    await this.writeDirectRegister(96, 1, 'GivHome command charge HR96',freeStart?()=>freeSafe(action.id):undefined);
+    const post = await this.readChargePrestate(undefined,freeStart);
     if (post.HR96 !== 1 || post.HR94 !== startHmm || post.HR95 !== endHmm
       || post.HR111 !== powerPercent || acRate && post.HR313 !== acRate.percent || !verifyChargeTargetReconciliation(post, targetPlan).ok) {
       throw new Error('charge enable readback did not confirm the complete charge settings');
@@ -2867,7 +2917,7 @@ class GivHomeModbusPlatform {
     this.log.warn('GivHome command charge start complete: label=%s durationMinutes=%s', options.label || tileOrPlan.displayName || 'Charge', minutes);
     this.finishControlActionStart('charge');
     this.activeChargeTarget = { source, targetSoc, startHmm, endHmm, powerPercent, endAtMs: end.getTime() };
-    if (acRate) this.recordOvernightAioRate(action, acRate);
+    if (acRate&&!freeLimit) this.recordOvernightAioRate(action, acRate);
   }
 
   overnightAioRate(carePlan, priorPercent) {
@@ -3142,12 +3192,36 @@ class GivHomeModbusPlatform {
     return this.readExportPrestate(this.controlProfile.route === 'ch-aio' ? 'ch-aio' : 'ce-ac');
   }
 
+  retryFreeOnFreshEvidence() {
+    const pending=this.currentControlOwner('charge');
+    if(pending?.source==='Power Up' && pending.phase!=='active' && !this.powerStopPending &&
+       !this.commandTransportInFlight && !this.commandIntentPending && !this.applianceAutomationInFlight &&
+       !this.controlRecoveryInFlight && !this.emergencyHeld()){
+      void this.recoverControlLifecycle().catch(err=>this.log.warn('Free recovery deferred: %s',err.message));
+      return;
+    }
+    const stamp=this.powerPair?.venusAtMs;
+    if(!Number.isFinite(stamp)||stamp===this.freeRetryStamp||this.powerStopPending||
+      this.applianceAutomationInFlight||this.commandIntentPending||this.currentControlOwner('charge')||
+      this.currentControlOwner('pause')||this.currentControlOwner('export')||
+      !this.powerUpFeed?.snapshot()?.events?.some(e=>e.up&&e.start<=Date.now()&&Date.now()<e.end-30000))return;
+    this.freeRetryStamp=stamp;
+    const f=require('./lib/bonus-control').nowDecision(this).free;
+    if(!(f?.aioW>0)||f.reason!=='ready'||Date.now()<(this.freeRetryAfter||0))return;
+    this.freeRetryAfter=Date.now()+30000;
+    this.log.warn('GivHome Free fresh evidence retry via normal automation');
+    void this.applyApplianceAutomation().catch(err=>this.log.warn('GivHome Free retry failed, awaiting normal recovery: %s',err.message));
+  }
+
   startApplianceAutomationLoops() {
     if (this.applianceAutomationTimer) return;
     this.scheduleIogChargeDeadline();
     if(this.config.powerUpBatteryControl===true&&this.applianceControl.features.octopusSmartWindows){
       this.powerUpFeed=require('./lib/power-up').createFeed(this,{end:Infinity});
-      this.powerUpWatch=setInterval(()=>require('./lib/bonus-control').cancelIfUnsafe(this),1000);
+      this.powerUpWatch=setInterval(()=>{
+        require('./lib/bonus-control').cancelIfUnsafe(this);
+        try{this.retryFreeOnFreshEvidence()}catch{ /* No retry without verified evidence. */ }
+      },1000);
       this.powerUpWatch.unref?.();
     }
     if (this.applianceControl.features.octopusSmartWindows) {
@@ -3240,6 +3314,8 @@ class GivHomeModbusPlatform {
       const token = await this.getOctopusToken();
       const pollNow = new Date();
       const capture=fields=>this.log.warn('GivHome Kraken message evidence: %s',JSON.stringify(fields));
+      // Independent supplier feeds share authentication, not success.
+      this.powerUpFeed?.refresh(token).catch(()=>{});
       const observation=await this.getOctopusIogObservation(token);
       this.octopusState.observation=observation;
       this.octopusState.capEvidence=require('./lib/iog-cap').observeCap(this.octopusState.capEvidence,observation.capMode,Date.now());
@@ -3257,7 +3333,7 @@ class GivHomeModbusPlatform {
       await this.requestIogEvidenceReconciliation();
       if (attempt.extra && attempt.kind!=='first-retry') this.octopusState.lastPollMs=previousPollMs;
       finish(null);
-      this.powerUpFeed?.refresh(token).catch(()=>{});
+
     } catch (err) {
       this.octopusState.lastPollMs = nowMs;
       this.octopusState.lastPollOk = false;

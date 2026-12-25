@@ -121,3 +121,11 @@ test('Power Up uses Octopus backend only and fails closed on the Pi schema error
  assert.equal(logs[0].httpStatus,400);assert.deepEqual(logs[1].codes,['OE-0101']);
  assert.equal(logs[2].feed,'ok');
 });
+test('joined consecutive Free hours with no gap, no unjoined or conflicting extension',()=>{
+ const second={...event,eventId:'two',startAt:event.endAt,endAt:'2026-12-24T16:00:00Z'};
+ for(const t of [end-30000,end-1,end,end+1])assert.equal(run(t,[second,event]).end,end+3600000);
+ assert.equal(run(end+3570000,[event,second]).reason,'stop-lead');
+ for(const rows of [[event],[event,{...second,startAt:'2026-12-24T15:00:01Z'}],[event,{...second,eventType:'TURN_DOWN'}],[event,second,{...second,eventId:'conflict'}]]){
+   assert.equal(run(end-1,rows).reason,'stop-lead');assert.equal(run(end,rows).aioW,undefined);
+ }
+});
