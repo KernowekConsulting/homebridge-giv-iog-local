@@ -1549,6 +1549,14 @@
         "type": "boolean", "default": false,
         "description": "For a single CH AIO. Use Charge mode with EV evidence and Home/Load including your Wallbox. Connect your account on the Wallbox tab, then enable this setting and save. New bonus charging waits for measured progress and Octopus confirmation. A disconnected charger account blocks new bonus battery charges. Cheap Overnight remains independent."
       },
+      "powerUpOptimise": {
+        "type": "boolean", "default": false, "title": "Make room before a Power Up",
+        "description": "During Holiday Mode, sell spare energy ahead of a joined Power Up if the price covers overnight replacement and losses. A refill or refund is not guaranteed."
+      },
+      "powerUpAxle": {
+        "type": "boolean", "default": false, "title": "Give Axle priority using a local schedule",
+        "description": "Requires the local NetCost schedule on port 8799. If unavailable, automatic sales and Power Up charging wait. Manual actions, IOG and Cheap Overnight keep their own controls."
+      },
       "powerUpStandalone": {
         "title": "Charge my GivEnergy battery during joined Power Up sessions",
         "type": "boolean", "default": false,
@@ -1690,7 +1698,11 @@
       "title": "Octopus Power Up",
       "expandable": true, "expanded": false,
       "description": "For a single GivEnergy inverter. If you use Venus, use the paired option under Intelligent Octopus Go instead.",
-      "items": ["powerUpStandalone", {
+      "items": ["powerUpStandalone", "powerUpAxle", {
+        "type": "div", "notitle": true,
+        "condition": {"functionBody": "return model.holidayEnabled === true && (model.powerUpStandalone === true || model.powerUpBatteryControl === true);"},
+        "items": ["powerUpOptimise"]
+      }, {
         "type": "div", "notitle": true,
         "condition": {"functionBody": "return model.powerUpStandalone === true;"},
         "items": ["powerUpWholeHome", "powerUpSiteLimitW", "powerUpNoEv",
