@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.15-beta.1
+
+- If you use Octopus Agile Outgoing, Evening Excess Export can now keep spare energy when selling it would cost more to replace overnight. Turn on Profit Guard in Evening Excess Export. Manual exports are unchanged.
+
 ## 4.2.14
 
 - GivHome can recover more quickly after a brief interruption during Octopus Power Up. Joined back-to-back sessions can run together. The All in One gets first call on available power, with Venus using the remaining headroom.

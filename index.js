@@ -130,6 +130,7 @@ const COMMAND_RETRY_GAP_MS = 1500;
 const CANCEL_DISABLE_ATTEMPTS = 6;
 
 
+const profitGuard = require('./lib/agile-profit-guard');
 class GivHomeModbusPlatform {
   constructor(log, config, api, {venusTransport=require('./lib/marstek/build-profile').transport}={}) {
     this.config = config || {};
@@ -140,8 +141,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.14',
-      stage: 'GivHome 4.2.14'
+      version: '4.2.15-beta.1',
+      stage: 'GivHome 4.2.15-beta.1'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -3092,6 +3093,8 @@ class GivHomeModbusPlatform {
     const endHmm = dateToHmm(end);
     const label = options.label || tileOrPlan.displayName || 'Export';
     const isEvening = String(label).toLowerCase().includes('evening excess export');
+    const guarded = options.automatic === true && label === profitGuard.SOURCE && profitGuard.enabled(this);
+    if (guarded) profitGuard.check(this, now, end);
     const exportTargetSoc = validPercentOrDefault(options.exportTargetSoc ?? this.applianceControl.manualExportTargetSoc, 30);
     const decisionOptions = Object.assign({}, options, {
       exportFamily: options.exportFamily || (isEvening ? 'evening-excess-export' : 'timed-export'),
@@ -3108,6 +3111,7 @@ class GivHomeModbusPlatform {
       }
       throw error;
     }
+    if (guarded) profitGuard.check(this, now, end);
     await this.beginControlAction('export', {
       ...original, profileKind, source: label, exportSource: powerDecision.source,
       expectedGridKwh: Number.isFinite(powerDecision.expectedGridExportKw) ? powerDecision.expectedGridExportKw * minutes / 60 : null
@@ -3134,6 +3138,7 @@ class GivHomeModbusPlatform {
       throw new Error(`export pre-enable readback failed: slotMatches=${slotMatches ? 'yes' : 'no'} HR112=${preEnable.HR112} expectedHR112=${powerPercent}; HR59 not enabled`);
     }
     this.log.warn('GivHome evidence export power enforced: label=%s source=%s HR112=%s readback=%s HR59=not-yet-enabled route=%s', label, powerDecision.source, powerPercent, preEnable.HR112, profileKind);
+    if (guarded) profitGuard.check(this, now, end);
     await this.writeDirectRegister(59, 1, `GivHome evidence export HR59 enable after HR112 ${powerDecision.source}`);
     const post = await this.readExportPrestate(profileKind);
     if (post.HR59 !== 1 || !require('./lib/control-state').sameValues(require('./lib/control-lifecycle').numeric(post), this.currentControlOwner('export').expected)) throw new Error('export enable readback did not confirm the complete owned settings');
@@ -3616,6 +3621,17 @@ class GivHomeModbusPlatform {
       this.logCheapOvernightPlan({ active: false, reason: !this.applianceControl.features.cheapOvernightCharging ? 'cheap-overnight-disabled' : !socBelowTarget ? 'soc-at-or-above-target' : !hasWindowEnd ? 'cheap-window-end-unavailable' : cheapOvernightOwnsWindow && !overnightTopUpAllowed ? 'waiting-for-sustained-soc-drop' : 'conditions-not-met', cheapState, model, minutes, carePlan: batteryCarePlanForEvidence, trigger: 'fallback-cheap-window-supervisor' });
     }
 
+    profitGuard.warm(this, +now);
+    const eveningOwner = profitGuard.enabled(this) && this.currentControlOwner('export');
+    if (profitGuard.enabled(this) && eveningOwner?.source === profitGuard.SOURCE) {
+      try {
+        profitGuard.check(this, new Date(eveningOwner.capturedAt), eveningOwner.endAtMs);
+      } catch (error) {
+        this.logEveningExcessExportDecision('Agile Outgoing Profit Guard stopping owned export: ' + error.message);
+        await this.cleanupApplianceCommandFamily('export', 'Evening Excess Export price protection', eveningOwner.id);
+        return;
+      }
+    }
     const eeeRecovered = await this.recoverEveningExcessExportFromInverter(model, cheapState, now);
     if (eeeRecovered) return;
 
@@ -3645,6 +3661,7 @@ class GivHomeModbusPlatform {
       return;
     }
 
+    if (eveningOwner && eveningOwner.source !== profitGuard.SOURCE) return;
     const eee = this.evaluateEveningExcessExport(model, cheapState, now);
     if (eee?.start && !this.occurrenceStopped('Evening Excess Export', now, eee.end)) {
       await this.withManualChargeTransportGate('GivHome Evening Excess Export', async () => {
@@ -4550,10 +4567,11 @@ class GivHomeModbusPlatform {
       return null;
     }
 
-    const end = addMinutes(now, slotMinutes);
+    const end = profitGuard.limit(this, now, addMinutes(now, slotMinutes), model);
+    if (!end) return null;
     if (end > cheapStart) end.setTime(cheapStart.getTime());
     this.log.warn('GivHome evidence Evening Excess Export intent: %s-%s soc=%s trigger=%s reserve=%s ladder=%s slotsRemaining=%s powerPercent=%s powerKw=%s configSection=yes willQueue=yes', dateToHmm(now), dateToHmm(end), model.socPercent, triggerSoc.toFixed(1), this.applianceControl.eveningExportReserveSoc, minSocTarget.toFixed(1), slotsRemaining, this.applianceControl.eveningExportPowerPercent, Number.isFinite(this.applianceControl.eveningExportPowerKw) ? this.applianceControl.eveningExportPowerKw : 'n/a');
-    return { start: now, end, minutes: Math.max(1, Math.round((end.getTime() - now.getTime()) / 60000)), minSocTarget, triggerSoc, slotsRemaining };
+    return { start: now, end, minutes: Math.max(1, (profitGuard.enabled(this) ? Math.ceil : Math.round)((end.getTime() - now.getTime()) / 60000)), minSocTarget, triggerSoc, slotsRemaining };
   }
 
   async recordEveHistory(force = false) {

@@ -332,6 +332,37 @@
         "default": false,
         "description": "Plan export of spare battery energy before Cheap Overnight begins. Use the Excess Out tile in Apple Home to turn this on or off. Enable this only if you are paid for export."
       },
+      "eveningAgileProfitGuard": {
+        "title": "Agile Outgoing Profit Guard",
+        "type": "boolean",
+        "default": false,
+        "description": "Only for Octopus Agile Outgoing. Sell spare energy when the export price beats the cost of replacing it overnight, including battery losses. Missing prices pause automatic Evening Excess Export. Manual exports remain available."
+      },
+      "eveningAgileExportTariff": {
+        "title": "Agile Outgoing tariff code",
+        "type": "string",
+        "description": "Enter the full export tariff code from your Octopus account, including your region letter."
+      },
+      "eveningImportTariff": {
+        "title": "Electricity import tariff code",
+        "type": "string",
+        "description": "Enter your full Octopus import tariff code for Cheap Overnight. Check both codes whenever your tariff changes."
+      },
+      "eveningEfficiencyPercent": {
+        "title": "GivEnergy round-trip efficiency (%)",
+        "type": "number",
+        "default": 86,
+        "minimum": 1,
+        "maximum": 100,
+        "description": "86% is an estimate. Use your measured figure if known. A lower figure raises the minimum sale price."
+      },
+      "eveningProfitMarginPence": {
+        "title": "Extra return above break-even (p/kWh)",
+        "type": "number",
+        "default": 0,
+        "minimum": 0,
+        "description": "Leave at zero to require a positive return, or add a cushion for wear and uncertainty."
+      },
       "eveningExportStartTime": {
         "title": "Earliest export start (HH:MM)",
         "type": "string",
@@ -1814,6 +1845,13 @@
             "eveningExportStartTime",
             "eveningExportReserveSoc",
             "eveningExportPowerKw",
+            "eveningAgileProfitGuard",
+            {
+              "type": "div",
+              "notitle": true,
+              "condition": { "functionBody": "return model.eveningAgileProfitGuard === true;" },
+              "items": ["eveningAgileExportTariff", "eveningImportTariff", "eveningEfficiencyPercent", "eveningProfitMarginPence"]
+            },
             {
               "type": "fieldset",
               "title": "Evening export \u2014 advanced",

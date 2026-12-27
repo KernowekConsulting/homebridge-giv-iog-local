@@ -26,11 +26,11 @@ test('Config preserves the published contract except the deliberate CE automatic
   assert.equal(schema.schema.properties.enableCeAcCoupledLiveWrites.default, true);
   const contract = structuredClone(schema.schema);
   contract.properties.enableCeAcCoupledLiveWrites.default = false;
-  for (const key of ["wallboxBatteryControl", "powerUpBatteryControl", "enableIogEvidenceMvp", "iogCtIncludesEv", "iogCtExcludesBatteryCharging", "iogDeviceId"]) delete contract.properties[key];
+  for (const key of ["eveningAgileProfitGuard","eveningAgileExportTariff","eveningImportTariff","eveningEfficiencyPercent","eveningProfitMarginPence","wallboxBatteryControl", "powerUpBatteryControl", "enableIogEvidenceMvp", "iogCtIncludesEv", "iogCtExcludesBatteryCharging", "iogDeviceId"]) delete contract.properties[key];
   for (const key of Object.keys(contract.properties).filter(k => k.startsWith('marstek'))) delete contract.properties[key];
   const hash = crypto.createHash('sha256').update(JSON.stringify(runtimeContract(contract))).digest('hex');
   assert.equal(hash, expectedContract);
-  const fieldHash = crypto.createHash('sha256').update(JSON.stringify([...new Set(fields(schema.form, {}).map(n => n.key).filter(key => !key.startsWith("marstek") && !["wallboxBatteryControl", "powerUpBatteryControl", "enableIogEvidenceMvp", "iogCtIncludesEv", "iogCtExcludesBatteryCharging", "iogDeviceId"].includes(key)))].sort())).digest('hex');
+  const fieldHash = crypto.createHash('sha256').update(JSON.stringify([...new Set(fields(schema.form, {}).map(n => n.key).filter(key => !key.startsWith("marstek") && !["eveningAgileProfitGuard","eveningAgileExportTariff","eveningImportTariff","eveningEfficiencyPercent","eveningProfitMarginPence","wallboxBatteryControl", "powerUpBatteryControl", "enableIogEvidenceMvp", "iogCtIncludesEv", "iogCtExcludesBatteryCharging", "iogDeviceId"].includes(key)))].sort())).digest('hex');
   assert.equal(fieldHash, '141185aa072b324325cf98b596151e424978ef6b1e0b7960a647e7dc0ddc83bb', 'only deliberately retired settings may disappear');
   const known = new Set(Object.keys(schema.schema.properties));
   for (const { key } of fields(schema.form, {})) assert.ok(known.has(key.split(/[.[]/)[0]), `unknown setting ${key}`);
@@ -176,3 +176,12 @@ test('retired automatic settings and inaccessible export comparison are absent',
   assert.equal(JSON.stringify(schema.form).includes('Compare export meter readings'), false);
 });
 test('Venus setup assigns unique stable internal IDs without asking for Home Assistant IDs',()=>{const {migrateExistingConfig}=require('../homebridge-ui/public/config-migration');const initial=migrateExistingConfig({marstekDevices:[{id:'garage-venus',host:'192.0.2.1'},{host:'192.0.2.2'},{id:'venus-1',host:'192.0.2.3'},{id:'venus-1',host:'192.0.2.4'}]}).config;assert.equal(initial.marstekDevices[0].id,'garage-venus');assert.equal(new Set(initial.marstekDevices.map(d=>d.id)).size,4);initial.marstekDevices[0].host='192.0.2.9';assert.deepEqual(migrateExistingConfig(initial).config.marstekDevices.map(d=>d.id),initial.marstekDevices.map(d=>d.id));});
+test('Agile Outgoing Profit Guard is optional and independent of the separate Agile planner',()=>{
+ const controls=['eveningAgileExportTariff','eveningImportTariff','eveningEfficiencyPercent','eveningProfitMarginPence'];
+ for(const key of controls){
+  assert(!visible({enableEveningExcessExport:true}).includes(key));
+  assert(visible({enableEveningExcessExport:true,eveningAgileProfitGuard:true}).includes(key));
+ }
+ assert.equal(schema.schema.properties.eveningEfficiencyPercent.default,86);
+ assert.equal(schema.schema.properties.eveningProfitMarginPence.default,0);
+});

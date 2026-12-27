@@ -13,6 +13,13 @@ for(const key of controls){
  assert.equal(schema.schema.properties[key].default,false);
  assert(JSON.stringify(schema.form.find(s=>s.title==='Intelligent Octopus Go')).includes('"'+key+'"'));
 }
+const evening=copy.form.find(x=>x.title==='Evening Excess Export').items[1].items;
+const guardIndex=evening.indexOf('eveningAgileProfitGuard');
+assert.equal(guardIndex,evening.indexOf('eveningExportPowerKw')+1);
+assert.equal(copy.schema.properties.eveningAgileProfitGuard.default,false);
+assert.deepEqual(evening[guardIndex+1].items,['eveningAgileExportTariff','eveningImportTariff','eveningEfficiencyPercent','eveningProfitMarginPence']);
+assert.equal(evening[guardIndex+1].condition.functionBody,'return model.eveningAgileProfitGuard === true;');
+evening.splice(guardIndex,2);
 const additions=new Set([...controls,'enableIogEvidenceMvp','iogCtIncludesEv','iogCtExcludesBatteryCharging','iogDeviceId']);function strip(nodes){return nodes.filter(n=>!additions.has(n)).map(n=>{if(n&&typeof n==='object'){if(n.title==='Intelligent Octopus Go')n.description=baseline.form.find(x=>x.title===n.title).description;if(n.items)n.items=strip(n.items);}return n;});}assert.deepEqual(strip(copy.form.slice(0,-1)),baseline.form);for(const key of ['enableEvSmartWindowBatteryProtection','batteryCareMinimumWindowMinutes','graceMinutes'])copy.schema.properties[key].description=baseline.schema.properties[key].description;for(const [k,v]of Object.entries(baseline.schema.properties))assert.deepEqual(copy.schema.properties[k],k==='graceMinutes'?{...v,title:copy.schema.properties[k].title}:v,k);const last=schema.form.at(-1);assert.equal(last.title,'Marstek Integration');assert.equal(last.expanded,false);assert.equal(last.items[1].condition.functionBody,'return model.marstekIntegrationEnabled === true;');assert.deepEqual(schema.schema.properties.marstekDevices.items.properties.dischargeLimitW.enum,[800,2500]);});
 for(const limit of [800,2500])test('User output selection '+limit,()=>{const d=normaliseDevices([{id:'v',host:'127.0.0.1',dischargeLimitW:limit}])[0];assert.equal(d.maxDischargeW,limit);assert.equal(d.maxChargeW,2500);});
 test('Unsupported output selection rejected',()=>assert.throws(()=>normaliseDevices([{id:'v',host:'x',dischargeLimitW:1500}])));
