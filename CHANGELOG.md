@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.15-beta.3
+
+- Power Up now shows one charging option for your setup. Selecting it clears the conflicting choice that could prevent Holiday Mode planning ahead.
+- GivHome finds your Octopus tariffs automatically. Holiday Mode accepts UK dates and times.
+- Choose which Apple Home tiles to show for Holiday Mode, Free Electricity, Smart Charging and Profitable Export.
+
 ## 4.2.15-beta.2
 
 - Holiday Mode can sell spare energy while you’re away. Includes optional Venus support, standalone Power Up charging, advance sales before joined sessions and priority for confirmed Axle events through a local schedule.

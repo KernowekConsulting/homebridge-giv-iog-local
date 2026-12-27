@@ -415,3 +415,13 @@ test('15:18:04 CT and AC skew allows only existing AIO with spare room for both 
  g.identityFault=true;assert.equal(f().aioW,0);g.identityFault=false;
  s.advance(1695);assert.equal(f().aioW,0);
 });
+for(const count of [2,3,null])test('Power Up holds when Gateway member count is '+count,async t=>{
+ const s=rig(t);s.setFree();s.p.marstek.gatewayFeed.knownCount=count;
+ const r=await s.ev(0,0);
+ assert(!r.aio);assert(!(r.venus<0));
+});
+test('Power Up withdraws charging when Gateway membership changes',async t=>{
+ const s=rig(t);s.setFree();assert((await s.ev(0,0)).aio);
+ s.advance(2000);s.pair();s.p.marstek.gatewayFeed.knownCount=2;
+ const r=await s.step();assert(!r.aio);assert(!(r.venus<0));
+});

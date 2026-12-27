@@ -1,5 +1,5 @@
-## Holiday Mode and Profit Guard
+## Holiday Mode and Power Up
 
-Choose your dates and how much energy to keep at home. Holiday Mode can sell spare energy in the best paying half-hours on a GivEnergy All-in-One. You can also make room before a joined Octopus Power Up. Refills and rewards can vary.
+GivHome now shows one Power Up charging option for your setup. If you see a warning about two saved options, switch Power Up charging off and back on, then save. This lets Holiday Mode plan ahead for sessions you’ve joined.
 
-Agile Outgoing customers can turn on Profit Guard for Evening Excess Export. Manual exports stay as they are. The new options are off by default.
+GivHome also finds your tariffs from your saved Octopus account. Set your departure and return times in Holiday Mode and choose which of the four new tiles to show in Apple Home.

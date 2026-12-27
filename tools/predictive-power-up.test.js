@@ -128,6 +128,8 @@ test('paired path needs verified control and a single healthy Gateway topology',
  Object.assign(p.applianceControl,{features:{cheapOvernightCharging:true,octopusSmartWindows:true,homeBatteryProtectionDuringSmartSlots:true},iogHomeBatteryProtectionMode:'charge'});
  p.marstek={venusTransport:'local-api',gatewayFeed:{knownCount:1},controlSession:{qualified:true}};
  assert.ok(f.booking(p,t0,s.start));
+ p.config.powerUpStandalone=true;assert.equal(f.booking(p,t0,s.start),undefined);
+ p.config.powerUpStandalone=false;assert.ok(f.booking(p,t0,s.start));
  p.marstek.gatewayFeed.identityFault=true;assert.equal(f.booking(p,t0,s.start),undefined);
  p.marstek.gatewayFeed.identityFault=false;p.marstek.controlSession.externalHeld=true;
  assert.equal(f.booking(p,t0,s.start),undefined);
@@ -147,4 +149,20 @@ test('paired solar disagreement, lost meter, and inverter fallback cannot exceed
  g.meterObservedAtMs-=6000;await h.supervise(p);assert.equal(registers[59],0);
  g.meterObservedAtMs=t0;g.siteMeterSource='aio';assert.throws(()=>f.solar(p,t0));
  g.siteMeterSource='gateway';p.latestModel.pvPowerW=610;assert.equal(f.solar(p,t0),610);
+});
+test('paired holiday can pre-sell after correcting conflicting choices and releases on withdrawal',async t=>{
+ const {p,registers,feed,s}=setup(t);
+ Object.assign(p.config,{powerUpBatteryControl:true,marstekControlEnabled:true,powerUpAxle:true,
+   marstekIntegrationEnabled:true,marstekSitePreviewEnabled:true,enableIogEvidenceMvp:true,iogCtIncludesEv:true,
+   eveningAgileProfitGuard:true,eveningImportTariff:s.buy,eveningAgileExportTariff:s.sell});
+ p.axleState={checked:t0,rows:[]};p.axleNext=t0+H;
+ p.octopusState.lastSuccessfulPollMs=t0;p.latestModel.pvPowerW=0;
+ p.holidayPair={gateway:{solarW:0,onlineCount:1,meterObservedAtMs:t0,aioPowerSource:"IR1702"}};
+ Object.assign(p.applianceControl,{features:{cheapOvernightCharging:true,octopusSmartWindows:true,homeBatteryProtectionDuringSmartSlots:true},iogHomeBatteryProtectionMode:'charge'});
+ p.marstek={venusTransport:'local-api',gatewayFeed:{knownCount:1},controlSession:{qualified:true}};
+ await h.reconcile(p);assert.equal(registers[59],0);
+ p.config.powerUpStandalone=false;
+ await h.reconcile(p);assert.equal(registers[59],1);
+ assert.equal(p.currentControlOwner('export').snapshot.holidayRefill.start,t0+H);
+ feed.events=[];await h.supervise(p);assert.equal(registers[59],0);
 });

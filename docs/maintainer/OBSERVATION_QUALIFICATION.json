@@ -1,8 +1,8 @@
 {
-  "version": "4.2.15-beta.2",
+  "version": "4.2.15-beta.3",
   "status": "simulation-validated",
-  "runtimeSha256": "bf82edddecb4e68ae54c23c11127a124680ce9c5b3f3a4113683ee48392d8585",
-  "evidence": "docs/maintainer/VALIDATION_4.2.15-beta.2.md",
+  "runtimeSha256": "1bcd89192a52200eb8f2d49818d0f55836c90986b5ee1c66acf0f2259621e451",
+  "evidence": "docs/maintainer/VALIDATION_4.2.15-beta.3.md",
   "simulationValidation": {
     "sourcePassed": true,
     "packedPassed": true,
@@ -13,7 +13,7 @@
   "networkIsolationPassed": true,
   "faultAndRetentionPassed": true,
   "betaPublication": {
-    "version": "4.2.15-beta.2",
+    "version": "4.2.15-beta.3",
     "authorizedBy": "project owner",
     "authorizedOn": "2026-12-27",
     "scope": "holiday-power-up",

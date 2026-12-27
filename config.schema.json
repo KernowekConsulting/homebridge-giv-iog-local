@@ -41,7 +41,7 @@
         "default": 0,
         "minimum": 0,
         "maximum": 100,
-        "description": "Your panels\u2019 maximum output, used to show live generation as a percentage in Solar Now. For example, 1.4 kW from a 2.8 kW array shows 50%. The tile shows Off when there is no generation and up to 99% while generating. Set 0 to leave percentage scaling off."
+        "description": "Enter your panels’ combined peak output. Solar Now shows generation as a percentage of this figure, up to 99%. Enter 0 to turn off percentages."
       },
       "enableReadOnlyPolling": {
         "title": "Enable telemetry polling",
@@ -169,36 +169,36 @@
         "description": "Grace period after the Manual Charge end time before a repair would be eligible if the third gate is enabled."
       },
       "targetSoc": {
-        "title": "Configured charge target (%)",
+        "title": "Battery charge target (%)",
         "type": "integer",
         "default": 100,
         "minimum": 4,
         "maximum": 100,
-        "description": "The starting target for Cheap Overnight and the target for timed Charge tiles. Night Target in Apple Home can save a different percentage for Cheap Overnight only. IOG protection has its own target."
+        "description": "Used for Cheap Overnight and timed charges. Night Target in Apple Home can change the overnight target only."
       },
       "enableChargeTargetTile": {
         "title": "Show Night Target in Apple Home",
         "type": "boolean",
         "default": true,
-        "description": "Set your Cheap Overnight battery percentage from Apple Home. This does not start charging. Hiding the tile returns to the configured target after restart; it does not change IOG protection."
+        "description": "Set the overnight target without starting a charge. Hide this tile and restart Homebridge to use the target above."
       },
       "enableTimedChargeTiles": {
-        "title": "Show timed Charge tiles in Apple Home",
+        "title": "Timed Charge switches",
         "type": "boolean",
         "default": false,
         "description": "Add Charge 30, 60, 90 and 120 minute switches. Each starts a battery charge for the selected duration, using the configured charge target."
       },
       "enableTimedExportTiles": {
-        "title": "Show timed Export tiles in Apple Home",
+        "title": "Timed Export switches",
         "type": "boolean",
         "default": false,
         "description": "Add Export 30, 60, 90 and 120 minute switches. Each requests battery export for the selected duration, within your export limits."
       },
       "enablePauseTiles": {
-        "title": "Show Pause tiles in Apple Home",
+        "title": "Pause switches",
         "type": "boolean",
         "default": false,
-        "description": "Add Pause Charge, Pause Discharge and Pause Both. On applies the selected pause; Off returns the battery to Eco. Use Apple Home automations if you want a timed pause."
+        "description": "Adds Pause Charge, Pause Discharge and Pause Both. Turn a switch off to return to Eco. You can set a timer using an Apple Home automation."
       },
       "manualExportTargetSoc": {
         "title": "Manual export lower battery target %",
@@ -220,7 +220,7 @@
         "title": "Octopus Energy API key",
         "type": "string",
         "default": "",
-        "description": "Find this in your Octopus account. GivHome uses it to read your smart charging slots and, if enabled, check export-meter results."
+        "description": "Copy this from the API section of your Octopus account. Keep it private."
       },
       "octopusAccountNumber": {
         "title": "Octopus Energy account number",
@@ -262,13 +262,13 @@
         "default": 30,
         "minimum": 0,
         "maximum": 30,
-        "description": "Keep the selected battery behaviour until the end of a half-hour already supported by EV charging evidence, up to this many minutes after charging stops. A scheduled slot alone cannot create grace. Set 0 to stop when charging evidence ends."
+        "description": "If the car stops charging, keep protection until the next half-hour boundary, up to this many minutes. Enter 0 to stop straight away. A booking alone won’t start protection."
       },
       "enableEvSmartWindowBatteryProtection": {
         "title": "Protect the home battery during smart slots",
         "type": "boolean",
         "default": false,
-        "description": "Additional IOG control requires the experimental evidence MVP. Planned dispatches alone cannot prove discounted household electricity."
+        "description": "Choose how your home battery responds when your car charges. For extra slots, also turn on control outside Cheap Overnight below."
       },
       "enableBatteryCareCharging": {
         "title": "Enable Battery Care",
@@ -293,7 +293,7 @@
         "description": "The maximum charging power supported by your battery and inverter. Battery Care uses this to plan the overnight charging rate."
       },
       "batteryCareMode": {
-        "title": "Battery Care approach",
+        "title": "Charging pace",
         "type": "string",
         "default": "balanced",
         "oneOf": [
@@ -316,7 +316,7 @@
             ]
           }
         ],
-        "description": "Gentle uses a lower charging allowance. Balanced leaves more headroom to reach your target. Strong allows a higher rate when needed. The target and time remaining still guide the plan."
+        "description": "Gentle charges more slowly. Balanced allows a little extra time to finish. Strong can charge faster when needed."
       },
       "batteryCareMinimumWindowMinutes": {
         "title": "Minimum time remaining (minutes)",
@@ -324,7 +324,31 @@
         "default": 90,
         "minimum": 60,
         "maximum": 360,
-        "description": "With at least this much time left, Battery Care can lower the rate. Later, it can raise the rate if needed to reach your target before Cheap Overnight ends."
+        "description": "Battery Care only adjusts the rate if at least this much time remains in Cheap Overnight."
+      },
+      "showHolidayModeTile": {
+        "title": "Holiday Mode switch",
+        "type": "boolean",
+        "default": false,
+        "description": "Start your saved trip early or end it when you get home. Set your dates and enable Holiday Mode first."
+      },
+      "showFreeElectricityTile": {
+        "title": "Free Electricity sensor",
+        "type": "boolean",
+        "default": false,
+        "description": "Shows when a Power Up session you joined is live. Requires an Octopus account. Does not start charging."
+      },
+      "showSmartChargingTile": {
+        "title": "Smart Charging sensor",
+        "type": "boolean",
+        "default": false,
+        "description": "Shows a confirmed smart charging period, including any extra protection time after the car stops. A booking alone won’t turn it on."
+      },
+      "showProfitableExportTile": {
+        "title": "Profitable Export sensor",
+        "type": "boolean",
+        "default": false,
+        "description": "Shows when the export price covers overnight replacement, battery losses and your extra margin. Uses the prices set for evening exports or Holiday Mode. No export starts."
       },
       "holidayEnabled": {
         "title": "Enable Holiday Mode",
@@ -332,73 +356,74 @@
         "default": false
       },
       "holidayFrom": {
-        "title": "First day away (YYYY-MM-DD)",
-        "type": "string"
+        "title": "Leave home",
+        "type": "string",
+        "description": "Enter UK time and date, for example 10:30 06/01/2027."
       },
       "holidayThrough": {
-        "title": "Last day away (YYYY-MM-DD)",
+        "title": "Return home",
         "type": "string",
-        "description": "Include the last day you want to sell spare energy. Your usual plans resume the following day."
+        "description": "For example, 16:00 20/01/2027. Your usual plans resume at this time."
       },
       "holidayImportTariff": {
-        "title": "Octopus import tariff code",
+        "title": "Electricity you buy",
         "type": "string",
-        "description": "Full code including your region. Leave blank to use the import code from Profit Guard."
+        "description": "GivHome fills this in from your Octopus account. If you leave this blank, GivHome uses the matching tariff from Evening Excess Export."
       },
       "holidayExportTariff": {
-        "title": "Octopus export tariff code",
+        "title": "Electricity you sell",
         "type": "string",
-        "description": "Full Outgoing or export code for the same region. Leave blank to use your Profit Guard code."
+        "description": "GivHome fills this in from your Octopus account. If you leave this blank, GivHome uses the matching tariff from Evening Excess Export."
       },
       "holidayLoadW": {
-        "title": "Expected home use while away (W)",
+        "title": "Average electricity use while away (W)",
         "type": "integer",
         "default": 400,
         "minimum": 0,
         "maximum": 20000,
-        "description": "Include heating and anything left running. A higher estimate keeps more energy back."
+        "description": "Enter watts for appliances left running, such as your fridge and router. For 240 W, enter 240."
       },
       "holidayReserveSoc": {
-        "title": "Keep at least (%)",
+        "title": "GivEnergy reserve while away (%)",
         "type": "integer",
         "minimum": 5,
         "maximum": 100,
         "default": 20,
-        "description": "GivHome also respects the Evening Excess Export reserve and adds its safety margin."
+        "description": "GivHome keeps the higher of this and your evening reserve, plus your usual safety margin."
       },
       "holidayEfficiencyPercent": {
-        "title": "Round-trip efficiency (%)",
+        "title": "GivEnergy efficiency (%)",
         "type": "number",
         "minimum": 1,
         "maximum": 100,
-        "description": "Leave blank to use Profit Guard or 86% if unset."
+        "description": "How much energy you get back after charging. Leave blank to use your evening export setting, or 86% if you haven’t set one."
       },
       "holidayMarginPence": {
         "title": "Extra profit required (p/kWh)",
         "type": "number",
         "minimum": 0,
-        "description": "Leave blank to use Profit Guard or zero if unset."
+        "description": "Leave blank to use your evening export margin, or zero if you haven’t set one."
       },
       "holidayVenusEnabled": {
         "type": "boolean",
         "default": false,
-        "title": "Let Venus cover the home while away",
-        "description": "Optional for a commissioned Venus E 3.0 using the Local API and a single All-in-One with a Gateway. Prioritises household demand when profitable exports are available."
+        "title": "Use Venus to power your home",
+        "description": "While you’re away, Venus can supply your appliances, leaving more energy in your GivEnergy battery to sell when prices are good."
       },
       "holidayDualReserveSoc": {
         "type": "integer",
         "minimum": 4,
         "maximum": 100,
-        "title": "All-in-One reserve with proven Venus support (%)",
-        "description": "Optional. This replaces the normal holiday and evening reserves including their margin while Venus support is verified. Your site reserve still applies. Leave blank to keep the normal reserve."
+        "title": "GivEnergy reserve during export (%)",
+        "description": "Leave blank to keep your usual reserve and margin. While Venus powers your home, this percentage replaces both. Your GivEnergy minimum still applies."
       },
       "holidayVenusEfficiencyPercent": {
         "type": "number",
         "minimum": 1,
         "maximum": 100,
         "default": 78,
-        "title": "Venus round-trip efficiency (%)",
-        "description": "Use a measured figure if known. Profit Guard uses the less efficient battery for sales relying on Venus."
+        "title": "Venus efficiency (%)",
+        "description": "At 78%, putting 1 kWh into Venus gives you about 0.78 kWh back. GivHome allows for this loss before selling. Only change this if you’ve measured it."
       },
       "enableEveningExcessExport": {
         "title": "Enable Evening Excess Export",
@@ -410,17 +435,17 @@
         "title": "Agile Outgoing Profit Guard",
         "type": "boolean",
         "default": false,
-        "description": "Only for Octopus Agile Outgoing. Sell spare energy when the export price beats the cost of replacing it overnight, including battery losses. Missing prices pause automatic Evening Excess Export. Manual exports remain available."
+        "description": "For Agile Outgoing only. Sell when the price covers the cost of recharging overnight, including losses. If prices are missing, automatic evening sales pause. You can still export manually."
       },
       "eveningAgileExportTariff": {
-        "title": "Agile Outgoing tariff code",
+        "title": "Electricity you sell (Agile Outgoing)",
         "type": "string",
-        "description": "Enter the full export tariff code from your Octopus account, including your region letter."
+        "description": "GivHome fills this in from your Octopus account. If needed, enter the full code including the region letter."
       },
       "eveningImportTariff": {
-        "title": "Electricity import tariff code",
+        "title": "Electricity you buy",
         "type": "string",
-        "description": "Enter your full Octopus import tariff code for Cheap Overnight. Check both codes whenever your tariff changes."
+        "description": "GivHome fills this in from your Octopus account. If needed, enter the full code including the region letter."
       },
       "eveningEfficiencyPercent": {
         "title": "GivEnergy round-trip efficiency (%)",
@@ -550,7 +575,7 @@
         "description": "The battery power requested by the timed Export tiles. Your battery and grid export limits still apply."
       },
       "iogHomeBatteryProtectionMode": {
-        "title": "Home-battery behaviour",
+        "title": "What should the home battery do?",
         "type": "string",
         "default": "charge",
         "oneOf": [
@@ -579,13 +604,13 @@
             ]
           }
         ],
-        "description": "Choose what the home battery does during smart slots. GivHome restores the previous state when protection ends."
+        "description": "GivHome restores your previous settings when protection ends."
       },
       "enableApplianceControl": {
         "title": "Enable battery controls",
         "type": "boolean",
         "default": true,
-        "description": "Allow the charging, export and pause features you select. Turning this off blocks new actions and Emergency Stop; already-owned actions may still restore their previous settings."
+        "description": "This switch controls battery actions across GivHome, including Emergency Stop. If you turn it off, GivHome can still restore earlier settings."
       },
       "applianceControlAcknowledgement": {
         "title": "Appliance control acknowledgement",
@@ -755,13 +780,13 @@
         "title": "Electricity region",
         "type": "string",
         "default": "J",
-        "description": "Your Octopus electricity region letter, A\u2013P. GivHome uses this with the product code when no full tariff code is entered."
+        "description": "Check the last letter of your Octopus export tariff code. J is the default and may be wrong for your home."
       },
       "octopusAgileOutgoingTariffCode": {
         "title": "Full export tariff code (optional)",
         "type": "string",
         "default": "",
-        "description": "If supplied, this takes precedence over product and region. Example: E-1R-AGILE-OUTGOING-19-05-13-J."
+        "description": "If you enter the full code here, GivHome ignores the product and region above."
       },
       "octopusAgileOutgoingAllowedStartTime": {
         "title": "Export window starts (HH:MM)",
@@ -913,7 +938,7 @@
         "title": "Plan without exporting",
         "type": "boolean",
         "default": true,
-        "description": "Keep this on to read prices and record plans without starting export. Turning it off is only one part of enabling live export; the operating mode and confirmation below must also allow it."
+        "description": "Keep this on to check prices and plans without selling. Live export also needs a live operating mode and your confirmation below."
       },
       "octopusAgileOutgoingLiveAcknowledgement": {
         "title": "Confirm live Agile Export",
@@ -982,7 +1007,7 @@
         "title": "Export operating mode",
         "type": "string",
         "default": "plannerOnly",
-        "description": "Planning only does not start export. Single best slot uses one selected half-hour; Multiple slots can use more than one. Adaptive trading can use learned energy and export-headroom estimates. Live modes still require Plan without exporting to be off and the confirmation below.",
+        "description": "Choose planning only, one half-hour or several. Adaptive trading can use past readings to estimate spare energy and export capacity. To sell, turn off Plan without exporting and confirm below.",
         "enum": [
           "plannerOnly",
           "singleSlot",
@@ -1201,18 +1226,18 @@
         }
       },
       "iogChargeTargetSoc": {
-        "title": "IOG battery charge target (%)",
+        "title": "Smart slot charge target (%)",
         "type": "integer",
         "default": 100,
         "minimum": 4,
         "maximum": 100,
-        "description": "The battery target used by Charge mode during smart slots. Night Target does not change this percentage."
+        "description": "This target applies to smart slots. Changing Night Target won’t change it."
       },
       "enableSolarAwareCheapOvernight": {
         "title": "Enable Solar-Aware Cheap Overnight and its Home switch",
         "type": "boolean",
         "default": false,
-        "description": "Needs Cheap Overnight and Predicted Solar set up first. The Apple Home switch chooses forecast-based levels when On and your normal Night Target when Off. An unavailable forecast also uses Night Target."
+        "description": "Set up Cheap Overnight and Predicted Solar first. Turn the Home switch off to use Night Target. GivHome also uses Night Target if the forecast is unavailable."
       },
       "solarAwareLowForecastKwh": {
         "title": "Low solar: below (kWh)",
@@ -1228,7 +1253,7 @@
         "default": 20,
         "minimum": 0,
         "maximum": 1000,
-        "description": "Forecasts at or above this daily energy amount use your high-solar battery level. Forecasts between the two amounts use the medium level. This amount must be higher than the low-solar boundary."
+        "description": "Use the high-solar target from this amount upwards. Choose a value above the low-solar threshold. Forecasts in between use the medium target."
       },
       "solarAwareLowTargetSoc": {
         "title": "Battery level for low solar (%)",
@@ -1258,25 +1283,25 @@
         "title": "Show Emergency Stop in Apple Home",
         "type": "boolean",
         "default": true,
-        "description": "Shown by default on supported systems. Switch the tile on to request a stop; it returns to Off afterwards. Hiding the tile does not discard unfinished recovery. Eligible future schedules remain in place. Apple Home shows a fault if the stop cannot be confirmed."
+        "description": "The switch returns to Off after a request. Apple Home reports a fault if GivHome can’t confirm the stop. Hiding the switch won’t cancel recovery or future schedules."
       },
       "enableSolarObservation": {
         "title": "Enable Local Learning",
         "type": "boolean",
         "default": true,
-        "description": "Enabled by default. GivHome uses existing readings and forecasts to learn locally, without changing charging targets. Switching it off leaves your charging controls and Eve history running."
+        "description": "GivHome learns from your solar forecasts and readings on this device. You can switch this off and keep your Eve history."
       },
       "solarObservationResetKey": {
         "title": "Reset Local Learning",
         "type": "string",
         "maxLength": 64,
-        "description": "Entering a new value, such as reset-1, clears this feature\u2019s observations and model after a restart with learning enabled. Leave blank to keep learning. Each value is used once; change it again for another reset."
+        "description": "Leave blank to keep your history. Enter a new value, such as reset-1, to clear it on the next restart with learning enabled. Each value works once."
       },
       "showOctopusFluxExportTile": {
         "title": "Show Flux Out in Apple Home",
         "type": "boolean",
         "default": true,
-        "description": "Add an On/Off tile for the enabled function. Off stops GivHome-owned Flux export and prevents further starts; On allows eligible export again. Hiding the tile leaves Flux enabled. After a Homebridge restart, the enabled configuration applies again."
+        "description": "Off stops GivHome’s Flux export and prevents new starts. On allows sales again. Hiding the tile leaves Flux enabled. After a restart your saved setting applies."
       },
       "marstekDevices": {
         "title": "Marstek Venus E 3.0 batteries (MVP)",
@@ -1545,58 +1570,58 @@
         "description": "Use the Local API port shown in the Marstek app. Usually 30000."
       },
       "wallboxBatteryControl": {
-        "title": "Wallbox battery control for Intelligent Octopus Go",
+        "title": "Check Wallbox before charging the home battery",
         "type": "boolean", "default": false,
-        "description": "For a single CH AIO. Use Charge mode with EV evidence and Home/Load including your Wallbox. Connect your account on the Wallbox tab, then enable this setting and save. New bonus charging waits for measured progress and Octopus confirmation. A disconnected charger account blocks new bonus battery charges. Cheap Overnight remains independent."
+        "description": "For one All-in-One with a serial starting CH. Connect Wallbox, choose Charge and check the charger is included in Home/Load. If either Octopus or Wallbox can’t confirm charging, new bonus charges wait."
       },
       "powerUpOptimise": {
         "type": "boolean", "default": false, "title": "Make room before a Power Up",
-        "description": "During Holiday Mode, sell spare energy ahead of a joined Power Up if the price covers overnight replacement and losses. A refill or refund is not guaranteed."
+        "description": "Holiday Mode can sell spare energy before a session you’ve joined if the price covers replacement and losses. A refill or refund isn’t guaranteed."
       },
       "powerUpAxle": {
-        "type": "boolean", "default": false, "title": "Give Axle priority using a local schedule",
-        "description": "Requires the local NetCost schedule on port 8799. If unavailable, automatic sales and Power Up charging wait. Manual actions, IOG and Cheap Overnight keep their own controls."
+        "type": "boolean", "default": false, "title": "Give Axle events priority",
+        "description": "Only for homes running NetCost on this device. If it can’t check the Axle schedule, GivHome waits before starting automatic exports or Power Up charging."
       },
       "powerUpStandalone": {
-        "title": "Charge my GivEnergy battery during joined Power Up sessions",
+        "title": "Charge my GivEnergy battery during Power Up",
         "type": "boolean", "default": false,
-        "description": "Join each session in Octopus first. For one supported inverter without Marstek. Uses your Octopus account and charges towards 100%. Cheap Overnight takes priority."
+        "description": "For one inverter without Venus. GivHome aims for 100% during sessions you’ve joined. Cheap Overnight takes priority."
       },
       "powerUpWholeHome": {
-        "title": "My inverter measures the whole home's grid import and load",
+        "title": "My inverter shows grid import and electricity use for the whole home",
         "type": "boolean", "default": false,
-        "description": "Confirm only if both readings include all circuits and any EV charger. Check Maximum battery charge power matches the inverter's maximum AC draw. Leave off for partial metering or parallel inverters."
+        "description": "Include every circuit and any EV charger. Leave unticked if only the Gateway sees the whole home, or if you have more than one inverter."
       },
       "powerUpSiteLimitW": {
         "title": "Power Up import limit (W)", "type": "integer", "minimum": 500, "maximum": 15900,
-        "description": "Enter your site's permitted limit in watts, up to 15,900. Allows 200 W headroom. Brief spikes are possible."
+        "description": "Enter your approved limit, up to 15,900 W. GivHome leaves 200 W spare. Brief spikes can still occur."
       },
       "powerUpNoEv": {
         "title": "There is no EV charger at this property",
         "type": "boolean", "default": false,
-        "description": "Otherwise GivHome reserves 7.4 kW for one EV charger. This allowance always applies with smart slots enabled. Larger or multiple chargers are unsupported."
+        "description": "Leave unticked if you have a charger, even if the car is unplugged. GivHome reserves 7.4 kW unless you tick this and smart slots are off."
       },
       "powerUpBatteryControl": {
-        "title": "Charge both batteries during joined Power Up sessions",
+        "title": "Charge GivEnergy and Venus during Power Up",
         "type": "boolean", "default": false,
-        "description": "Requires IOG Charge mode, EV evidence, a single 6 kW AIO, Gateway and commissioned Venus Local API with site coordination. Allow for one EV charger up to 7.4 kW. Use only with one eligible meter on this Octopus account. Charge towards 100% even when the EV is idle. Only extra usage earns rewards. The 15.9 kW Free import budget cannot prevent momentary spikes."
+        "description": "GivEnergy has priority. Venus can use the remaining power, even when the car is idle. Import can briefly exceed 15.9 kW."
       },
       "enableIogEvidenceMvp": {
-        "title": "Enable IOG control outside Cheap Overnight",
+        "title": "Allow smart slot control outside Cheap Overnight",
         "type": "boolean",
         "default": false,
-        "description": "Off by default, including after an update. GivHome requires Octopus Charge Cap to be enabled, fresh EV power and a corresponding GivEnergy Home/Load reading. You control Charge Cap in the Octopus app; GivHome only reads it. With the cap off or unavailable, new bonus battery control is withheld because remaining cheap allowance cannot be verified. Confirm below that Home/Load includes the EV charger. Home/Load supports the Octopus EV reading; it does not prove charging on its own. IOG qualification does not depend on fresh Venus readings. Cheap Overnight uses its own settings."
+        "description": "Turn on Charge Cap in the Octopus app. GivHome waits for the cap and current charging readings before starting an extra charge. Cheap Overnight is unchanged."
       },
       "iogCtIncludesEv": {
         "title": "GivEnergy Home/Load includes the EV charger",
         "type": "boolean",
         "default": false,
-        "description": "This means the EV charger’s power use is included in the GivEnergy Home/Load value used by GivHome. It does not mean grid import. Leave this off if your EV charger is outside that measurement or you are unsure."
+        "description": "Check that Home/Load rises when the car starts charging. Grid import is a separate reading. Leave unticked if you’re unsure."
       },
       "iogDeviceId": {
-        "title": "Octopus EV or charger ID (advanced — usually leave blank)",
+        "title": "Octopus car or charger ID (optional)",
         "type": "string",
-        "description": "GivHome selects the device automatically when Octopus reports one eligible EV or charger. This override is only needed if Octopus reports several and GivHome cannot select one. It is the Octopus API identifier for the EV or charger, not your account number or the charger’s serial number. Leave blank unless you have the correct identifier."
+        "description": "Leave blank for one car or charger. If Octopus lists several, use the device ID from the Octopus API. Your account number and charger serial won’t work."
       }
     },
     "required": [
@@ -1634,7 +1659,7 @@
   "form": [
     {
       "type": "fieldset",
-      "title": "GivHome Setup",
+      "title": "GivEnergy Setup",
       "expandable": true,
       "expanded": true,
       "description": "Connect to your inverter and tell GivHome about your battery and solar panels.",
@@ -1651,7 +1676,7 @@
       "title": "Cheap Overnight",
       "expandable": true,
       "expanded": false,
-      "description": "Charge during your usual low-rate period, with or without Intelligent Octopus Go.",
+      "description": "Set the times when electricity is cheapest and how full you want the battery by morning.",
       "items": [
         "enableCheapOvernightCharging",
         {
@@ -1674,7 +1699,7 @@
       "title": "Battery Care",
       "expandable": true,
       "expanded": false,
-      "description": "Choose a charging rate suited to the energy needed and time available in Cheap Overnight.",
+      "description": "Spread charging across your overnight hours to reach your target more gently.",
       "items": [
         "enableBatteryCareCharging",
         {
@@ -1697,7 +1722,7 @@
       "type": "fieldset",
       "title": "Octopus Power Up",
       "expandable": true, "expanded": false,
-      "description": "For a single GivEnergy inverter. If you use Venus, use the paired option under Intelligent Octopus Go instead.",
+      "description": "Join a session in the Octopus app first. For a GivEnergy battery with Venus, use the option under Intelligent Octopus Go.",
       "items": ["powerUpStandalone", "powerUpAxle", {
         "type": "div", "notitle": true,
         "condition": {"functionBody": "return model.holidayEnabled === true && (model.powerUpStandalone === true || model.powerUpBatteryControl === true);"},
@@ -1705,7 +1730,11 @@
       }, {
         "type": "div", "notitle": true,
         "condition": {"functionBody": "return model.powerUpStandalone === true;"},
-        "items": ["powerUpWholeHome", "powerUpSiteLimitW", "powerUpNoEv",
+        "items": ["powerUpWholeHome", "powerUpSiteLimitW", "powerUpNoEv"]
+      }, {
+        "type": "div", "notitle": true,
+        "condition": {"functionBody": "return model.powerUpStandalone === true || model.showFreeElectricityTile === true;"},
+        "items": [
           {"type": "div", "notitle": true, "condition": {"functionBody": "return model.enableOctopusSmartWindows !== true;"},
            "items": [{"key": "octopusApiKey", "type": "password"}, "octopusAccountNumber"]}
         ]
@@ -1716,7 +1745,7 @@
       "title": "Intelligent Octopus Go",
       "expandable": true,
       "expanded": false,
-      "description": "ACTION REQUIRED: Additional IOG battery control is disabled unless the experimental evidence MVP is explicitly enabled and its measurement requirements are verified.",
+      "description": "Octopus schedules your car. GivHome checks that it’s charging before starting extra battery charging outside Cheap Overnight.",
       "items": [
         "enableOctopusSmartWindows",
         {
@@ -1766,7 +1795,7 @@
       "title": "Emergency Stop",
       "expandable": true,
       "expanded": false,
-      "description": "Stop an unexpected battery charge or export from Apple Home. GivHome finds the current forced action, returns the battery to normal Eco operation and checks the result.",
+      "description": "Use the Apple Home switch to stop a forced charge or export. GivHome checks that the battery returns to Eco.",
       "items": [
         "enableEmergencyStopTile"
       ]
@@ -1776,7 +1805,7 @@
       "title": "Predicted Solar",
       "expandable": true,
       "expanded": false,
-      "description": "See how much energy your panels could generate tomorrow. Set up your location and panels below.",
+      "description": "See how much electricity your panels could generate tomorrow.",
       "items": [
         "enablePredictedSolar"
       ]
@@ -1786,7 +1815,7 @@
       "title": "Predicted Solar \u2014 panels and location",
       "expandable": true,
       "expanded": false,
-      "description": "Add one group for panels facing the same direction. Check the capacity, tilt and direction for each group; the starting values are examples.",
+      "description": "Add a group for each direction your panels face. Replace the example values with your own.",
       "items": [
         "predictedSolarLocation",
         "predictedSolarCountryCode",
@@ -1848,7 +1877,7 @@
       "title": "Local Learning",
       "expandable": true,
       "expanded": false,
-      "description": "Help GivHome learn before it plans. Observations stay on this Homebridge device, with bounded storage and no learning history sent to the developer. This prepares for future Automatic Solar-Aware Cheap Overnight; it does not change charging.",
+      "description": "GivHome learns from your solar readings on this Homebridge device. Learning alone won’t change when your battery charges.",
       "items": [
         "enableSolarObservation",
         {
@@ -1868,7 +1897,7 @@
       "title": "Solar-Aware Cheap Overnight",
       "expandable": true,
       "expanded": false,
-      "description": "Leave more room for tomorrow\u2019s sunshine, or charge more before a dull day. Your Night Target remains the maximum and the fallback if a usable forecast is unavailable. IOG protection keeps its separate target.",
+      "description": "Charge less before a sunny day. Night Target stays the upper limit. Your smart slots keep their own target.",
       "items": [
         "enableSolarAwareCheapOvernight",
         {
@@ -1907,12 +1936,16 @@
     },
     {
       "type": "fieldset",
-      "title": "Apple Home controls",
+      "title": "Apple Home Controls",
       "expandable": true,
       "expanded": false,
-      "description": "Enable battery controls, then choose the extra controls and history you want in Apple Home.",
+      "description": "Choose what appears in Apple Home. Switches let you take action. Sensors show when a condition is met.",
       "items": [
         "enableApplianceControl",
+        "showHolidayModeTile",
+        "showFreeElectricityTile",
+        "showSmartChargingTile",
+        "showProfitableExportTile",
         "enableTimedChargeTiles",
         "enableTimedExportTiles",
         {
@@ -1940,7 +1973,7 @@
       "title": "Export limits",
       "expandable": true,
       "expanded": false,
-      "description": "Set the battery capability and permitted grid export for your installation. Individual export features use these shared limits.",
+      "description": "Enter what your battery can deliver and how much you’re allowed to send to the grid.",
       "items": [
         "maxBatteryExportPowerKw",
         "maxGridExportPowerKw"
@@ -1951,7 +1984,7 @@
       "title": "Holiday Mode",
       "expandable": true,
       "expanded": false,
-      "description": "Away for a few days? Sell spare energy in the best paying half-hours. Replaces automatic export plans for these dates. Requires a CH All-in-One and Cheap Overnight. Check both tariff codes before you leave.",
+      "description": "Sell spare energy in the best paying half-hours while you’re away. This replaces your usual automatic exports until you return. Requires Cheap Overnight and an All-in-One with a serial starting CH.",
       "items": [
         "holidayEnabled",
         {
@@ -1965,7 +1998,7 @@
             "holidayThrough",
             "holidayImportTariff",
             "holidayExportTariff",
-            "holidayLoadW",
+            {"key": "holidayLoadW", "type": "number"},
             "holidayReserveSoc",
             "holidayEfficiencyPercent",
             "holidayMarginPence",
@@ -1975,7 +2008,11 @@
               "items": [
                 "holidayVenusEnabled",
                 {
-                  "type": "div",
+                  "type": "fieldset",
+                  "title": "Reserve and efficiency",
+                  "description": "Optional. Your Venus reserve stays the same.",
+                  "expandable": true,
+                  "expanded": false,
                   "condition": { "functionBody": "return model.holidayVenusEnabled === true;" },
                   "items": ["holidayDualReserveSoc", "holidayVenusEfficiencyPercent"]
                 }
@@ -1990,7 +2027,7 @@
       "title": "Evening Excess Export",
       "expandable": true,
       "expanded": false,
-      "description": "Sell spare evening battery energy before Cheap Overnight, keeping energy back for the home.",
+      "description": "Keep enough energy for the evening and sell the rest before Cheap Overnight starts.",
       "items": [
         "enableEveningExcessExport",
         {
@@ -2031,7 +2068,7 @@
       "title": "Octopus Flux Export",
       "expandable": true,
       "expanded": false,
-      "description": "Sell spare battery energy during the Flux peak period, keeping your reserve and margin. GivHome may finish before the peak period ends.",
+      "description": "Sell spare energy during the Flux peak period. Sales can stop early to protect your reserve.",
       "items": [
         "enableOctopusFluxExport",
         {
@@ -2091,7 +2128,7 @@
       "title": "Octopus Agile Export",
       "expandable": true,
       "expanded": false,
-      "description": "Agile Export is experimental and still needs live testing. Start with planning only to review proposed sales of spare battery energy. Set up your tariff and export limits below.",
+      "description": "This feature is experimental. Start with Plan without exporting to see when GivHome would sell.",
       "items": [
         "enableOctopusAgileOutgoingAutoExport",
         {
@@ -2106,7 +2143,7 @@
               "title": "1. Your export tariff",
               "expandable": true,
               "expanded": true,
-              "description": "Use your Octopus export product and region, or enter the full tariff code.",
+              "description": "This planner has its own tariff settings. Check the product and region below or enter your full export tariff code.",
               "items": [
                 "octopusAgileOutgoingProductCode",
                 "octopusAgileOutgoingRegionCode",
@@ -2180,7 +2217,7 @@
               "title": "3. Review plans and allow export",
               "expandable": true,
               "expanded": false,
-              "description": "Start with Plan without exporting on. Live export needs all three choices here to allow it, plus the Agile Out tile switched on in Apple Home.",
+              "description": "Leave Plan without exporting on while you check the plan. To sell, complete all three steps below and turn on Agile Out in Apple Home.",
               "items": [
                 "octopusAgileOutgoingDryRun",
                 {

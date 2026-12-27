@@ -42,7 +42,7 @@ window.GivHomeWallbox={mount(){
    credentials=new TextEncoder().encode(JSON.stringify({email:email.value.trim(),password:password.value}));
   }
   reveal(false);password.value='';email.value='';busy=true;
-  el('login').hidden=true;el('disconnect').hidden=true;el('refresh').disabled=true;
+  el('login').hidden=true;el('disconnect').hidden=true;el('actions').hidden=true;el('refresh').disabled=true;
   status.textContent='Checking Wallbox…';
   let result;
   try{
@@ -66,8 +66,9 @@ window.GivHomeWallbox={mount(){
   el('login').hidden=connected;
   email.disabled=password.disabled=show.disabled=el('connect').disabled=!allowed;
   el('disconnect').hidden=!connected;
-  status.textContent=connected?(result.enabled?'Wallbox connected. Battery control is enabled in settings.':
-   'Wallbox connected. To enable battery control, select GivHome → Intelligent Octopus Go. Choose Charge mode, EV evidence, Home/Load including the charger and Wallbox battery control, then save.'):
+  el('actions').hidden=!connected;el('actions').open=false;
+  status.textContent=connected?(result.enabled?'Wallbox connected. Battery checks are on.':
+   'Wallbox connected. To enable checks, open Intelligent Octopus Go in GivHome. Choose Charge, allow smart slot control and confirm Home/Load includes your charger. Tick Check Wallbox and save.'):
    !allowed?'Open Homebridge at its local home network address or use HTTPS to sign in.':
    messages[result?.state]||messages.failed;
  }

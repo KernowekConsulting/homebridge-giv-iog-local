@@ -1,3 +1,22 @@
+<style>
+  #givhome-settings-tabs{display:flex;gap:.4rem;flex-wrap:wrap}
+  #givhome-settings-tabs button{flex:1 1 5rem;min-height:44px;padding:.55rem .4rem}
+  #gh-finder,#wallbox-panel{max-width:none!important;margin:0 0 1rem!important}
+  .givhome-venus-settings label{margin-bottom:.35rem}
+  .givhome-venus-settings input:not([type=checkbox]),.givhome-venus-settings select{min-height:44px;margin-top:.35rem;font-size:16px}
+  .givhome-venus-settings .gh-check{display:flex;align-items:center;gap:.65rem;cursor:pointer;min-height:36px}
+  .givhome-venus-settings .gh-check input{flex:none;width:1.35rem;height:1.35rem;margin:0;accent-color:var(--bs-primary,#6543b2)}
+  .givhome-venus-settings .gh-check+p{margin-left:2rem}
+  .givhome-venus-settings legend{font-size:1.15rem;font-weight:600}
+  .givhome-venus-settings fieldset button{align-self:flex-start}
+  .givhome-venus-setup-open,.givhome-venus-setup{margin:0 0 1rem!important}
+  .givhome-venus-setup button{margin:.3rem 0}
+  #wallbox-status{font-weight:600}
+  #wallbox-panel summary{cursor:pointer}
+  #wallbox-actions{margin-top:1rem}
+  #wallbox-actions p{margin:.6rem 0}
+  #gh-invalid:not([hidden]){position:sticky;top:0;z-index:2;background:var(--bs-body-bg,white);padding:.75rem;border:1px solid currentColor;border-radius:.4rem}
+</style>
 <style>#wallbox-panel[hidden],#wallbox-panel [hidden]{display:none!important}</style>
 <style>.givhome-venus-settings[hidden],.givhome-venus-setup[hidden],.givhome-venus-setup-open[hidden],#givhome-settings-tabs[hidden]{display:none!important}</style>
 <nav id="givhome-settings-tabs" class="mb-3" aria-label="GivHome settings" hidden><button id="givhome-main-tab" type="button" class="btn btn-primary" aria-pressed="true">GivHome</button> <button id="givhome-marstek-tab" type="button" class="btn btn-secondary" aria-pressed="false">Marstek</button> <button id="givhome-wallbox-tab" type="button" class="btn btn-secondary" aria-pressed="false">Wallbox</button></nav>
@@ -14,8 +33,8 @@
     #wallbox-connect{width:100%;min-height:48px;font-weight:600}
     #wallbox-status{margin-bottom:.3rem}
   </style>
-  <h5>Wallbox &amp; BMW</h5>
-  <p>Connect your myWallbox account here. To use it, enable Wallbox battery control under Intelligent Octopus Go and save. GivHome controls home batteries only. Octopus retains control of the charger.</p>
+  <h5>Wallbox</h5>
+  <p>With Wallbox checks enabled, GivHome waits for your car to charge before starting an extra smart charge for your home battery. Octopus controls your charger.</p>
   <p id="wallbox-status" role="status" aria-live="polite">Checking connection…</p>
   <div id="wallbox-login" hidden>
     <p id="wallbox-local" hidden class="small mt-2">Use only on your trusted home network. GivHome encrypts your sign-in details, but HTTP cannot verify this page.</p>
@@ -26,16 +45,41 @@
       <input id="wallbox-password" type="password" placeholder="Enter your password" autocomplete="current-password">
       <button id="wallbox-show" type="button" aria-controls="wallbox-password" aria-pressed="false">Show</button>
     </div>
-    <p class="small mt-3">Your password is used once. GivHome stores renewable access tokens privately on this Homebridge host until you disconnect.</p>
+    <p class="small mt-3">GivHome uses your password once, then keeps a secure sign-in on this Homebridge until you disconnect.</p>
     <button type="button" class="btn btn-primary" id="wallbox-connect">Connect Wallbox</button>
   </div>
-  <div><button type="button" class="btn btn-secondary" id="wallbox-disconnect" hidden>Disconnect and remove local tokens</button>
-  <button type="button" class="btn btn-link" id="wallbox-refresh">Check status</button></div>
+  <div><button type="button" class="btn btn-secondary mt-2" id="wallbox-refresh">Check status</button></div>
+  <details id="wallbox-actions" hidden>
+    <summary>Disconnect Wallbox</summary>
+    <p>This removes the saved sign-in. If Wallbox checks are enabled, new bonus battery charges will wait until you reconnect. Cheap Overnight still works.</p>
+    <button type="button" class="btn btn-outline-danger" id="wallbox-disconnect" hidden>Disconnect and forget sign-in</button>
+  </details>
 </section>
+<style>
+  #gh-finder[hidden],#gh-rates[hidden]{display:none!important}
+  #gh-rates{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.3rem 1.25rem;margin:.55rem 0 0}
+  #gh-rates dt{font-weight:500}
+  #gh-rates dd{font-weight:600;margin:0;overflow-wrap:anywhere}
+  #gh-pair:not(:empty){margin-top:.65rem;white-space:pre-line;overflow-wrap:anywhere}
+  @media(max-width:360px){#gh-rates{grid-template-columns:1fr;gap:0}#gh-rates dd+dt{margin-top:.55rem}}
+</style>
+<section id="gh-finder" class="card p-3 mb-3" hidden aria-labelledby="gh-rates-title">
+  <h5 id="gh-rates-title" class="mb-0">Your Octopus tariffs</h5>
+  <div role="status" aria-live="polite" aria-atomic="true">
+    <dl id="gh-rates" hidden>
+      <dt>Import</dt><dd id="gh-buy"></dd>
+      <dt>Export</dt><dd id="gh-sell"></dd>
+    </dl>
+    <div id="gh-pair" class="small"></div>
+  </div>
+</section>
+<p id="gh-invalid" role="alert" class="text-danger" hidden></p>
 <div id="givhome-config-status" class="text-muted small mb-2" role="status">Preparing your existing GivHome settings…</div>
 <script src="config-migration.js"></script>
 <script src="commissioning-ui.js"></script>
 <script src="marstek-settings-ui.js"></script>
 <script src="tweetnacl-1.0.3.min.js"></script>
 <script src="wallbox-ui.js"></script>
+<script src="holiday-dates.js"></script>
+<script src="tariffs.js"></script>
 <script src="ui.js"></script>

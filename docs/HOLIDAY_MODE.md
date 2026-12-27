@@ -6,15 +6,15 @@ Holiday Mode is off by default. This beta supports the GivEnergy CH All-in-One w
 
 ## Before you go
 
-1. Check your overnight times, morning target, battery capacity, rated discharge power and permitted export limit. Leave enough for heating, appliances and anyone visiting. Holiday Mode leaves your overnight target alone.
-2. In GivHome settings, open **Holiday Mode**. Enable it and enter your first and last days away as YYYY-MM-DD. Both dates count. If you’ll be home on Friday morning, make Thursday your last day.
-3. Enter the full electricity import and export tariff codes from your Octopus account. Both should end in the same region letter. You can leave a code blank if you’ve already supplied it in Agile Outgoing Profit Guard. Check the codes again if you change tariff.
-4. Set your expected home use in watts and the percentage to keep in reserve. GivHome uses the higher of this reserve and your Evening Excess Export reserve, then adds the evening safety margin. For example, 400 W for 18 hours needs 7.2 kWh before that reserve.
+1. Check Cheap Overnight, your morning target, battery capacity, discharge power and permitted export limit. Holiday Mode leaves your morning target alone.
+2. Enter your details once under **Octopus account**. GivHome checks your tariffs when you open settings or change those details. It fills empty Holiday Mode fields and, for Agile Outgoing, Profit Guard too. Check the result and save. If you change tariff, reopen settings and review any differences. Your existing choices are kept.
+3. Open **Holiday Mode** and enable it. Enter a UK time and date for leaving and returning, for example **10:30 06/01/2027** and **16:00 20/01/2027**. Existing whole-day trips still include their last day. The return time will show as midnight the following morning.
+4. Enter the average watts used by appliances that stay on, such as your fridge and router. For example, 240 W over 18 hours needs 4.32 kWh. GivHome also keeps the higher of your holiday and evening reserves, plus the evening safety margin.
 5. Check the round-trip efficiency and extra margin. Save and follow the Homebridge restart prompt. Try a day at home before relying on it while away.
 
 ## What happens each day
 
-Cheap Overnight, Battery Care, Intelligent Octopus Go and Power Up keep their usual rules. Holiday Mode takes the place of automatic export plans during your dates. The following day your usual plans apply again. To finish early, turn Holiday Mode off and save.
+Cheap Overnight, Battery Care, Intelligent Octopus Go and Power Up keep their usual rules. Holiday Mode takes the place of automatic export plans during your dates. Your usual plans resume at your return time. Holiday sales allow two minutes for the inverter clock. To finish early, turn Holiday Mode off in settings and save, or use the optional Home switch.
 
 GivHome compares published prices from the end of Cheap Overnight to the start of the next overnight window. It ranks half-hours by export price, preferring later times for a tie. It keeps energy back for better prices and checks the battery reading again before selling. Solar counts when it has reached the battery. The plan assumes the GivEnergy battery may have to carry the home on its own.
 
@@ -32,7 +32,7 @@ The estimate covers the extra electricity needed to replace what you export. It 
 
 ## Optional Venus support
 
-You can use Holiday Mode with the All-in-One alone. If you’ve already set up a Venus E 3.0 with battery control, the Local API and a GivEnergy Gateway, you can also select **Let Venus cover the home while away**. This option is off by default. It needs one All-in-One and a successful Venus battery check.
+You can use Holiday Mode with the All-in-One alone. To share the load, select **Use Venus to power your home**. You can leave **Reserve and efficiency** closed to use the defaults on a new setup. If you’ve already set up a Venus E 3.0 with battery control, the Local API and a GivEnergy Gateway, you can also select **Let Venus cover the home while away**. This option is off by default. It needs one All-in-One and a successful Venus battery check.
 
 When there’s a profitable sale ahead, Venus gives priority to the home. It follows measured demand, so a quiet house won’t receive a fixed discharge all day. The All-in-One picks up the difference where it can. During a sale, Venus backs off as the site approaches its export limit. Your usual charging and protection rules still take priority.
 
@@ -43,3 +43,14 @@ When there’s a profitable sale ahead, Venus gives priority to the home. It fol
 GivHome uses measured Venus output and remaining usable energy when estimating how much of the household demand it can cover. Higher demand can reduce a sale. Loss of the required readings ends an export relying on Venus. The ordinary Holiday Mode planner can still sell energy when the All-in-One can cover the home independently.
 
 There’s no daily export quota. A smaller sale at a good price may be worth more than a larger sale later. Check total grid export separately from timed battery sales, especially on sunny days.
+
+## Apple Home Controls
+
+Choose any of these in **Apple Home Controls**. All four start hidden. Save and follow the Homebridge restart prompt.
+
+- **Holiday Mode** is a switch. The saved trip starts automatically. Turn it on to leave early or off to end the trip early. The switch can stay on between sales. Changing the dates sets up a new trip.
+- **Free Electricity** shows when a Power Up session you joined is live. Enter your details once under **Octopus account**.
+- **Smart Charging** shows when GivHome has confirmed EV charging in a smart slot, including any qualifying grace. A planned slot alone won’t trigger it.
+- **Profitable Export** shows when today’s current daytime price covers overnight replacement, battery losses and your extra margin. It uses your holiday rates during a trip and prefers Profit Guard rates otherwise.
+
+The three sensors can trigger Home automations. They don’t issue commands or confirm actual battery power. An off sensor can also mean that data is unavailable.

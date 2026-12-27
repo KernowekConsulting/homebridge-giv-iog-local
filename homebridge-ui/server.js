@@ -6,6 +6,10 @@ async function loadServerClass() {
   return class MarstekUiServer extends HomebridgePluginUiServer {
   constructor() {
     super();this.busy=false;
+    this.onRequest('/octopus/tariffs',async payload=>{
+      try{return await require('./octopus-tariffs').lookup(payload);}
+      catch{throw new RequestError('Could not confirm your Octopus tariffs');}
+    });
     this.onRequest('/marstek/gateway-test',async payload=>{
       if(this.busy)throw new RequestError('Gateway test already running');this.busy=true;
       try{const fs=require('node:fs'),path=require('node:path');let cached;try{cached=JSON.parse(fs.readFileSync(path.join(this.homebridgeStoragePath,'givhome-marstek-gateway.json')));}catch{}if(cached?.host===payload.marstekGatewayHost&&cached.serial===String(payload.marstekGatewaySerial||'').toUpperCase()&&Date.now()-cached.observedAtMs<6000&&cached.observedAtMs<=Date.now())return {...cached,verified:true};const release=require('../lib/marstek/endpoint-ownership').claim([payload.marstekGatewayHost+':8899']);try{return await testGateway(payload);}finally{release();}}catch(error){throw new RequestError(error.message);}finally{this.busy=false;}

@@ -31,3 +31,12 @@ test('seeded changing loads, PV and competing AIO modes retain directional and p
  const r=c.step(s);assert.ok(r.powerW<=800 && r.powerW>=-2500);if(s.pauseCharge||soc>=100||aio>50)assert.ok(r.powerW>=0);if(s.pauseDischarge||soc<=20||aio< -50)assert.ok(r.powerW<=0);actual=r.powerW;
  }}
 });
+test('parallel Gateway returns one site reading and separate battery powers, rejects a lost unit',async()=>{
+ const m={...map(),1700:1,1701:2,1616:65536-8700,1618:700,1702:8000,1801:54,1802:41,1816:5000,1817:3000};
+ const read=()=>readGateway({serial:'GW2412G068'},{client:client(m),now:()=>10000});
+ const data=await read();
+ assert.equal(data.gridExportW,-8700);assert.equal(data.householdLoadW,700);
+ assert.equal(data.aioDischargeW,-8000);
+ assert.deepEqual(data.units.map(u=>[u.socPercent,u.acDischargeW]),[[54,-5000],[41,-3000]]);
+ m[1701]=1;await assert.rejects(read(),/topology/);
+});
