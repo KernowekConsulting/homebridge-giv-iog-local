@@ -326,6 +326,59 @@
         "maximum": 360,
         "description": "With at least this much time left, Battery Care can lower the rate. Later, it can raise the rate if needed to reach your target before Cheap Overnight ends."
       },
+      "holidayEnabled": {
+        "title": "Enable Holiday Mode",
+        "type": "boolean",
+        "default": false
+      },
+      "holidayFrom": {
+        "title": "First day away (YYYY-MM-DD)",
+        "type": "string"
+      },
+      "holidayThrough": {
+        "title": "Last day away (YYYY-MM-DD)",
+        "type": "string",
+        "description": "Include the last day you want to sell spare energy. Your usual plans resume the following day."
+      },
+      "holidayImportTariff": {
+        "title": "Octopus import tariff code",
+        "type": "string",
+        "description": "Full code including your region. Leave blank to use the import code from Profit Guard."
+      },
+      "holidayExportTariff": {
+        "title": "Octopus export tariff code",
+        "type": "string",
+        "description": "Full Outgoing or export code for the same region. Leave blank to use your Profit Guard code."
+      },
+      "holidayLoadW": {
+        "title": "Expected home use while away (W)",
+        "type": "integer",
+        "default": 400,
+        "minimum": 0,
+        "maximum": 20000,
+        "description": "Include heating and anything left running. A higher estimate keeps more energy back."
+      },
+      "holidayReserveSoc": {
+        "title": "Keep at least (%)",
+        "type": "integer",
+        "minimum": 5,
+        "maximum": 100,
+        "default": 20,
+        "description": "GivHome also respects the Evening Excess Export reserve and adds its safety margin."
+      },
+      "holidayEfficiencyPercent": {
+        "title": "Round-trip efficiency (%)",
+        "type": "number",
+        "minimum": 1,
+        "maximum": 100,
+        "description": "Leave blank to use Profit Guard or 86% if unset."
+      },
+      "holidayMarginPence": {
+        "title": "Extra profit required (p/kWh)",
+        "type": "number",
+        "minimum": 0,
+        "description": "Leave blank to use Profit Guard or zero if unset."
+      },
       "enableEveningExcessExport": {
         "title": "Enable Evening Excess Export",
         "type": "boolean",
@@ -1825,6 +1878,33 @@
       "items": [
         "maxBatteryExportPowerKw",
         "maxGridExportPowerKw"
+      ]
+    },
+    {
+      "type": "fieldset",
+      "title": "Holiday Mode",
+      "expandable": true,
+      "expanded": false,
+      "description": "Away for a few days? Sell spare energy in the best paying half-hours. Replaces automatic export plans for these dates. Requires a CH All-in-One and Cheap Overnight. Check both tariff codes before you leave.",
+      "items": [
+        "holidayEnabled",
+        {
+          "type": "div",
+          "notitle": true,
+          "condition": {
+            "functionBody": "return model.holidayEnabled === true;"
+          },
+          "items": [
+            "holidayFrom",
+            "holidayThrough",
+            "holidayImportTariff",
+            "holidayExportTariff",
+            "holidayLoadW",
+            "holidayReserveSoc",
+            "holidayEfficiencyPercent",
+            "holidayMarginPence"
+          ]
+        }
       ]
     },
     {

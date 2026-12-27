@@ -13,6 +13,12 @@ for(const key of controls){
  assert.equal(schema.schema.properties[key].default,false);
  assert(JSON.stringify(schema.form.find(s=>s.title==='Intelligent Octopus Go')).includes('"'+key+'"'));
 }
+const holiday=copy.form.findIndex(x=>x.title==='Holiday Mode');
+assert.ok(holiday>=0);
+assert.equal(copy.schema.properties.holidayEnabled.default,false);
+assert.equal(copy.form[holiday].items[1].condition.functionBody,'return model.holidayEnabled === true;');
+assert.deepEqual(copy.form[holiday].items[1].items,Object.keys(copy.schema.properties).filter(k=>k.startsWith('holiday')&&k!=='holidayEnabled'));
+copy.form.splice(holiday,1);
 const evening=copy.form.find(x=>x.title==='Evening Excess Export').items[1].items;
 const guardIndex=evening.indexOf('eveningAgileProfitGuard');
 assert.equal(guardIndex,evening.indexOf('eveningExportPowerKw')+1);

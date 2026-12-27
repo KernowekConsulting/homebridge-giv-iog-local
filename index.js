@@ -464,7 +464,7 @@ class GivHomeModbusPlatform {
     const ownSiteCharge=chargeOwner?.source==='Marstek Charge To';
     const ownSiteExport=exportOwner?.source==='Marstek Export To';
     const cooperativeCharge=require('./lib/marstek/site-settings').chargeCooperation(chargeOwner);
-    const plannedExport=exportOwner?.phase==='active' && ['Octopus Flux Export','Evening Excess Export','Octopus Agile Export'].includes(exportOwner.source);
+    const plannedExport=exportOwner?.phase==='active' && ['Octopus Flux Export','Evening Excess Export','Octopus Agile Export','Holiday Mode'].includes(exportOwner.source);
     const exportPlan = exportOwner?.source === 'Octopus Agile Export' ? this.activeOctopusAgileOutgoingSlot :
       exportOwner?.source === 'Octopus Flux Export' ? this.activeOctopusFluxExportSlot : null;
     const night = clockWindow(nowMs, this.applianceControl.cheapStart, this.applianceControl.cheapEnd, Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -3112,6 +3112,7 @@ class GivHomeModbusPlatform {
       throw error;
     }
     if (guarded) profitGuard.check(this, now, end);
+    if (options.holidayGuard && (original.HR59 !== 0 || !options.holidayGuard())) throw Error('Holiday export no longer eligible');
     await this.beginControlAction('export', {
       ...original, profileKind, source: label, exportSource: powerDecision.source,
       expectedGridKwh: Number.isFinite(powerDecision.expectedGridExportKw) ? powerDecision.expectedGridExportKw * minutes / 60 : null
@@ -3139,7 +3140,8 @@ class GivHomeModbusPlatform {
     }
     this.log.warn('GivHome evidence export power enforced: label=%s source=%s HR112=%s readback=%s HR59=not-yet-enabled route=%s', label, powerDecision.source, powerPercent, preEnable.HR112, profileKind);
     if (guarded) profitGuard.check(this, now, end);
-    await this.writeDirectRegister(59, 1, `GivHome evidence export HR59 enable after HR112 ${powerDecision.source}`);
+    if (options.holidayGuard && (preEnable.HR59 !== 0 || !options.holidayGuard())) throw Error('Holiday activation cancelled');
+    await this.writeDirectRegister(59, 1, `GivHome evidence export HR59 enable after HR112 ${powerDecision.source}`, options.holidayGuard);
     const post = await this.readExportPrestate(profileKind);
     if (post.HR59 !== 1 || !require('./lib/control-state').sameValues(require('./lib/control-lifecycle').numeric(post), this.currentControlOwner('export').expected)) throw new Error('export enable readback did not confirm the complete owned settings');
     if (Number(post.HR112) !== Number(powerPercent)) throw new Error(`export post-enable HR112 mismatch: expected=${powerPercent} actual=${post.HR112}`);
@@ -3421,6 +3423,7 @@ class GivHomeModbusPlatform {
     if (this.emergencyHeld()) { this.updateIogQualification(Date.now()); return; }
     await this.recoverControlLifecycle();
     if (this.controlStorageFault || Object.values(this.controlLedger?.owners || {}).some(o => o.phase !== 'active')) return;
+    await require('./lib/holiday-mode').supervise(this);
     const model = this.latestModel;
     if (!model || this.health.state !== 'online') return;
     await this.reconcileActiveChargeTarget();
@@ -3635,6 +3638,7 @@ class GivHomeModbusPlatform {
     const eeeRecovered = await this.recoverEveningExcessExportFromInverter(model, cheapState, now);
     if (eeeRecovered) return;
 
+    if (await require('./lib/holiday-mode').reconcile(this)) return;
     const agileHandled = await this.applyOctopusAgileOutgoingAutoExport(model, cheapState, now);
     if (agileHandled) return;
 
