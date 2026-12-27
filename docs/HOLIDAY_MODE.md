@@ -2,7 +2,7 @@
 
 Going away? Give GivHome your dates and an estimate of what the house will use. It keeps energy for the home and looks for the best paying half-hours to sell the rest.
 
-Holiday Mode is off by default. This development build supports the GivEnergy CH All-in-One with timed export and a slot target. It needs Cheap Overnight, local control and a Homebridge clock set to Europe/London. You don’t need a second battery.
+Holiday Mode is off by default. This beta supports the GivEnergy CH All-in-One with timed export and a slot target. It needs Cheap Overnight, local control and a Homebridge clock set to Europe/London. You don’t need a second battery.
 
 ## Before you go
 
@@ -24,7 +24,7 @@ For example, replacing 1 kWh sold at 86% round-trip efficiency takes about 1.16 
 
 - The planner reads Octopus standard unit rates for fixed or variable prices and can use the IOG night rate for 23:30–05:30. It needs complete replacement prices. If tomorrow’s import rates haven’t appeared yet, it waits. Agile export uses the continuous published period so far. Special account credits, unsupported tariff codes and bespoke pricing need separate review.
 - Missing or conflicting prices, stale telemetry, protected charging periods and competing commands prevent a new sale. Prices refresh in the background. After 15 minutes without fresh prices, the planner stops its own export.
-- Leave the inverter’s export windows empty. GivHome won’t overwrite a saved export schedule or start while charging or pause controls are armed. It also waits if the battery’s maximum power plus current solar could exceed your grid limit.
+- Leave the inverter’s export windows empty. GivHome won’t overwrite a saved export schedule or start while charging or pause controls are armed. With [advance sales before a Power Up](POWER_UP.md#make-room-before-a-power-up) enabled, GivHome can lower the export request to allow for solar. Otherwise it waits if maximum battery power plus current solar could exceed your grid limit.
 - Each export finishes at least two minutes before the half-hour boundary on the inverter clock. A battery target limits each sale. Manual commands keep their existing controls. Emergency Stop remains available.
 - Look for **Holiday Mode** in Homebridge logs. A request describes a plan. Check actual export at the grid meter for earnings.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.15-beta.2
+
+- Holiday Mode can sell spare energy while you’re away. Includes optional Venus support, standalone Power Up charging, advance sales before joined sessions and priority for confirmed Axle events through a local schedule.
+
 ## 4.2.15-beta.1
 
 - If you use Octopus Agile Outgoing, Evening Excess Export can now keep spare energy when selling it would cost more to replace overnight. Turn on Profit Guard in Evening Excess Export. Manual exports are unchanged.

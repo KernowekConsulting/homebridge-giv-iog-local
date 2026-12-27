@@ -1,6 +1,6 @@
 # Charge your home battery during Octopus Power Up
 
-**Local test build.** The standalone option isn’t in 4.2.14. If you already charge a GivEnergy All in One and Venus together, keep your existing settings.
+**Available in 4.2.15-beta.2.** The standalone option isn’t in 4.2.14. If you already charge a GivEnergy All in One and Venus together, keep your existing settings.
 
 Join each session in Octopus. GivHome checks which sessions you’ve joined and can charge towards 100% during those times. You don’t need to create a separate schedule. Check the terms of your session in Octopus before planning extra use.
 

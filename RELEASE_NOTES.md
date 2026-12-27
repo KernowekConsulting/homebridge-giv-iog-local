@@ -1,3 +1,5 @@
-## Agile Outgoing Profit Guard
+## Holiday Mode and Profit Guard
 
-If you use Octopus Agile Outgoing, Evening Excess Export can now keep spare energy when selling it would cost more to replace overnight. Turn on Profit Guard in Evening Excess Export. Manual exports are unchanged.
+Choose your dates and how much energy to keep at home. Holiday Mode can sell spare energy in the best paying half-hours on a GivEnergy All-in-One. You can also make room before a joined Octopus Power Up. Refills and rewards can vary.
+
+Agile Outgoing customers can turn on Profit Guard for Evening Excess Export. Manual exports stay as they are. The new options are off by default.

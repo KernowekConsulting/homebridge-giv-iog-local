@@ -1,18 +1,8 @@
 {
-  "version": "4.2.14",
-  "status": "release-validated",
-  "runtimeSha256": "c8476afaa7ea2eb2d1ba8575d6e66f5070b2bc9bb4386c78d42f22c19e34d6ce",
-  "evidence": "docs/maintainer/VALIDATION_4.2.14.md",
-  "stableReadiness": {
-    "version": "4.2.14",
-    "authorisedBy": "project owner",
-    "authorisedOn": "2026-12-25",
-    "channel": "stable",
-    "scope": "power-up-session-recovery",
-    "commissioningRequired": true,
-    "physicalControlValidationClaimed": false,
-    "resourceBudgetsClaimed": false
-  },
+  "version": "4.2.15-beta.2",
+  "status": "simulation-validated",
+  "runtimeSha256": "bf82edddecb4e68ae54c23c11127a124680ce9c5b3f3a4113683ee48392d8585",
+  "evidence": "docs/maintainer/VALIDATION_4.2.15-beta.2.md",
   "simulationValidation": {
     "sourcePassed": true,
     "packedPassed": true,
@@ -21,5 +11,15 @@
     "node24Passed": true
   },
   "networkIsolationPassed": true,
-  "faultAndRetentionPassed": true
+  "faultAndRetentionPassed": true,
+  "betaPublication": {
+    "version": "4.2.15-beta.2",
+    "authorizedBy": "project owner",
+    "authorizedOn": "2026-12-27",
+    "scope": "holiday-power-up",
+    "channel": "beta",
+    "commissioningRequired": true,
+    "physicalValidationClaimed": false,
+    "resourceBudgetsClaimed": false
+  }
 }

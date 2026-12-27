@@ -4,6 +4,10 @@ See how much charge you have left, choose how full you’d like your battery by 
 
 **[Install GivHome from npm](https://www.npmjs.com/package/homebridge-giv-iog-local)** · [What’s changed](https://github.com/KernowekConsulting/homebridge-giv-iog-local/releases/latest) · [User guides](docs/README.md)
 
+## Trying the beta?
+
+[Holiday Mode](docs/HOLIDAY_MODE.md) helps you plan exports while you’re away. On a compatible All-in-One you can also [make room before a joined Power Up](docs/POWER_UP.md#make-room-before-a-power-up). These options are off by default. Leave them off to keep your current routine.
+
 ## Already using Power Up?
 
 Update to **4.2.14 or later** for quicker recovery after a brief interruption. Version 4.2.13 fixed the session check. Versions 4.2.8, 4.2.10, 4.2.11 and 4.2.12 are deprecated on npm. The fault affected Power Up monitoring in 4.2.8 and automatic Power Up charging in the other three releases. [Check your Power Up settings](docs/POWER_UP.md).
