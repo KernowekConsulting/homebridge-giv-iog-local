@@ -186,3 +186,65 @@ test('start refused when the inverter clock is too far out',async t=>{
  await assert.rejects(h.reconcile(p),/clock/);
  assert.equal(writes.length,0);
 });
+
+const support=require('../lib/holiday-venus');
+const {SiteCoordinator}=require('../lib/marstek/site-coordinator');
+function dual(t){
+ const f=setup(t),{p}=f;
+ Object.assign(p.config,{holidayLoadW:240,holidayVenusEnabled:true,holidayDualReserveSoc:4,
+  marstekIntegrationEnabled:true,marstekSitePreviewEnabled:true,marstekSiteAioReserve:4,
+  marstekSiteVenusReserve:0,marstekShadowBatteryId:'v',marstekDevices:[{id:'v',host:'invalid.test'}]});
+ p.latestModel.loadPowerW=240;
+ p.marstek={venusTransport:'local-api',isControlReady:()=>true};
+ const g={observedAtMs:t0,meterObservedAtMs:t0,topologyObservedAtMs:t0,units:[{socPercent:90}],onlineCount:1,
+   aioPowerSource:'IR1702',gridExportW:0,aioDischargeW:90,householdLoadW:240,solarW:0};
+ const v={observedAtMs:t0,identityQualified:true,acDirectionQualified:true,socPercent:65,acDischargeW:150,deviceMode:'Passive'};
+ p.holidayPair={gateway:g,venus:v};
+ const s=h.settings(p,t0);f.q.key=s.key;
+ return {...f,g,v,s,adjust:()=>support.adjust(p,s,t0)};
+}
+test('dual is opt-in, preserves higher floors and rejects failed commissioning',t=>{
+ const {p,g,v,adjust,s}=dual(t);
+ assert.equal(adjust().reserve,4);
+ assert.equal(adjust().load,90);
+ p.config.marstekSiteAioReserve=30;assert.equal(adjust().reserve,30);
+ for(const [obj,key,bad] of [[p.config,'holidayVenusEnabled',false],[p.config,'marstekSitePreviewEnabled',false],
+   [p.marstek,'isControlReady',()=>false],[g,'meterObservedAtMs',t0-15000],[g,'siteMeterSource','aio'],
+   [g,'identityFault',true],[g,'onlineCount',2],[v,'deviceMode','Manual'],[v,'acDischargeW',0],
+   [v,'identityQualified',false],[v,'socPercent',12],[v,'socPercent',13],[p.config,'marstekSiteVenusReserve',66]]){
+   const prev=obj[key];obj[key]=bad;assert.equal(adjust(),s,key);obj[key]=prev;
+ }
+});
+test('dual price hurdle uses the lower efficiency and sustained demand raises holdback',t=>{
+ const {q,adjust,g}=dual(t);
+ q.slots[1].price=30;q.slots[0].price=9.5;
+ const plan=h.plan(adjust(),q,t0,90,13.5,6);
+ assert.equal(plan.floor,7.619/.78);assert.equal(plan.current,undefined);
+ g.householdLoadW=900;
+ assert.equal(adjust().load,750);
+});
+test('curtailment at the ceiling preserves a verified plan, loss of telemetry stops it',async t=>{
+ const {p,g,v,registers}=dual(t);
+ await h.reconcile(p);
+ assert.equal(registers[59],1);
+ assert.equal(p.currentControlOwner('export').snapshot.holidayCreditW,150);
+ g.aioDischargeW=6000;g.householdLoadW=170;g.gridExportW=5830;v.acDischargeW=0;
+ await h.supervise(p);
+ assert.equal(registers[59],1);
+ g.meterObservedAtMs-=16000;
+ await h.supervise(p);
+ assert.equal(registers[59],0);
+});
+test('the site controller covers demand without turning Venus into a grid exporter',t=>{
+ const {g,v}=dual(t);
+ const context={ecoEnabled:true,localApiTimed:true,holidayFirst:true};
+ const step=()=>new SiteCoordinator({aioReserve:4,venusReserve:0}).step({gateway:g,venus:v,context,nowMs:t0});
+ assert.equal(step().venusW,190);
+ context.holidayFirst=false;
+ assert.ok(step().venusW<190);
+ context.exportSource='Holiday Mode';context.exportActive=true;
+ g.aioDischargeW=4500;g.gridExportW=4410;
+ assert.equal(step().venusW,240);
+ g.gridExportW=4650;assert.equal(step().venusW,0);
+ g.gridExportW=4410;v.socPercent=12;assert.equal(step().venusW,0);
+});

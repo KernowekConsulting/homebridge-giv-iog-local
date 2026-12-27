@@ -26,11 +26,11 @@ test('Config preserves the published contract except the deliberate CE automatic
   assert.equal(schema.schema.properties.enableCeAcCoupledLiveWrites.default, true);
   const contract = structuredClone(schema.schema);
   contract.properties.enableCeAcCoupledLiveWrites.default = false;
-  for (const key of ["holidayEnabled", "holidayFrom", "holidayThrough", "holidayImportTariff", "holidayExportTariff", "holidayLoadW", "holidayReserveSoc", "holidayEfficiencyPercent", "holidayMarginPence","eveningAgileProfitGuard","eveningAgileExportTariff","eveningImportTariff","eveningEfficiencyPercent","eveningProfitMarginPence","wallboxBatteryControl", "powerUpBatteryControl", "enableIogEvidenceMvp", "iogCtIncludesEv", "iogCtExcludesBatteryCharging", "iogDeviceId"]) delete contract.properties[key];
+  for (const key of ["holidayEnabled", "holidayFrom", "holidayThrough", "holidayImportTariff", "holidayExportTariff", "holidayLoadW", "holidayReserveSoc", "holidayEfficiencyPercent", "holidayMarginPence", "holidayVenusEnabled", "holidayDualReserveSoc", "holidayVenusEfficiencyPercent","eveningAgileProfitGuard","eveningAgileExportTariff","eveningImportTariff","eveningEfficiencyPercent","eveningProfitMarginPence","wallboxBatteryControl", "powerUpBatteryControl", "enableIogEvidenceMvp", "iogCtIncludesEv", "iogCtExcludesBatteryCharging", "iogDeviceId"]) delete contract.properties[key];
   for (const key of Object.keys(contract.properties).filter(k => k.startsWith('marstek'))) delete contract.properties[key];
   const hash = crypto.createHash('sha256').update(JSON.stringify(runtimeContract(contract))).digest('hex');
   assert.equal(hash, expectedContract);
-  const fieldHash = crypto.createHash('sha256').update(JSON.stringify([...new Set(fields(schema.form, {}).map(n => n.key).filter(key => !key.startsWith("marstek") && !["holidayEnabled", "holidayFrom", "holidayThrough", "holidayImportTariff", "holidayExportTariff", "holidayLoadW", "holidayReserveSoc", "holidayEfficiencyPercent", "holidayMarginPence","eveningAgileProfitGuard","eveningAgileExportTariff","eveningImportTariff","eveningEfficiencyPercent","eveningProfitMarginPence","wallboxBatteryControl", "powerUpBatteryControl", "enableIogEvidenceMvp", "iogCtIncludesEv", "iogCtExcludesBatteryCharging", "iogDeviceId"].includes(key)))].sort())).digest('hex');
+  const fieldHash = crypto.createHash('sha256').update(JSON.stringify([...new Set(fields(schema.form, {}).map(n => n.key).filter(key => !key.startsWith("marstek") && !["holidayEnabled", "holidayFrom", "holidayThrough", "holidayImportTariff", "holidayExportTariff", "holidayLoadW", "holidayReserveSoc", "holidayEfficiencyPercent", "holidayMarginPence", "holidayVenusEnabled", "holidayDualReserveSoc", "holidayVenusEfficiencyPercent","eveningAgileProfitGuard","eveningAgileExportTariff","eveningImportTariff","eveningEfficiencyPercent","eveningProfitMarginPence","wallboxBatteryControl", "powerUpBatteryControl", "enableIogEvidenceMvp", "iogCtIncludesEv", "iogCtExcludesBatteryCharging", "iogDeviceId"].includes(key)))].sort())).digest('hex');
   assert.equal(fieldHash, '141185aa072b324325cf98b596151e424978ef6b1e0b7960a647e7dc0ddc83bb', 'only deliberately retired settings may disappear');
   const known = new Set(Object.keys(schema.schema.properties));
   for (const { key } of fields(schema.form, {})) assert.ok(known.has(key.split(/[.[]/)[0]), `unknown setting ${key}`);
@@ -184,4 +184,15 @@ test('Agile Outgoing Profit Guard is optional and independent of the separate Ag
  }
  assert.equal(schema.schema.properties.eveningEfficiencyPercent.default,86);
  assert.equal(schema.schema.properties.eveningProfitMarginPence.default,0);
+});
+
+test('Holiday Mode works alone and Venus choices appear only for opted-in controllers',()=>{
+  const visible=m=>fields(schema.form,m,true).map(x=>x.key);
+  const holiday={holidayEnabled:true};
+  assert(visible(holiday).includes('holidayLoadW'));
+  assert(!visible(holiday).includes('holidayVenusEnabled'));
+  const site={...holiday,marstekIntegrationEnabled:true,marstekControlEnabled:true};
+  assert(visible(site).includes('holidayVenusEnabled'));
+  assert(!visible(site).includes('holidayDualReserveSoc'));
+  assert(visible({...site,holidayVenusEnabled:true}).includes('holidayDualReserveSoc'));
 });

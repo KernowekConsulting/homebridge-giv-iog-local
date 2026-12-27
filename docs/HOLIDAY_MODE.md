@@ -29,3 +29,17 @@ For example, replacing 1 kWh sold at 86% round-trip efficiency takes about 1.16 
 - Look for **Holiday Mode** in Homebridge logs. A request describes a plan. Check actual export at the grid meter for earnings.
 
 The estimate covers the extra electricity needed to replace what you export. It excludes standing charges, battery wear and any change to your other consumption. This mode doesn’t schedule additional grid purchases or trade the Venus battery independently.
+
+## Optional Venus support
+
+You can use Holiday Mode with the All-in-One alone. If you’ve already set up a Venus E 3.0 with battery control, the Local API and a GivEnergy Gateway, you can also select **Let Venus cover the home while away**. This option is off by default. It needs one All-in-One and a successful Venus battery check.
+
+When there’s a profitable sale ahead, Venus gives priority to the home. It follows measured demand, so a quiet house won’t receive a fixed discharge all day. The All-in-One picks up the difference where it can. During a sale, Venus backs off as the site approaches its export limit. Your usual charging and protection rules still take priority.
+
+- **Keep the normal reserve** by leaving the extra reserve box blank. This is the starting point we recommend.
+- **Use a different reserve** only if you’re comfortable keeping less energy back. A value here replaces the evening and holiday reserves and their margin during verified dual operation. The All-in-One keeps at least its configured site reserve or 4%, whichever is higher. Venus keeps at least its site reserve or 12%, whichever is higher. GivHome doesn’t change either battery’s hardware limits.
+- **Check both efficiency figures.** Sales relying on Venus must beat the replacement price for the less efficient battery, plus your chosen margin. At 7.619p/kWh and 78% efficiency that means more than 9.768p/kWh before any extra margin.
+
+GivHome uses measured Venus output and remaining usable energy when estimating how much of the household demand it can cover. Higher demand can reduce a sale. Loss of the required readings ends an export relying on Venus. The ordinary Holiday Mode planner can still sell energy when the All-in-One can cover the home independently.
+
+There’s no daily export quota. A smaller sale at a good price may be worth more than a larger sale later. Check total grid export separately from timed battery sales, especially on sunny days.

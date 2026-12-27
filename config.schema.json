@@ -379,6 +379,27 @@
         "minimum": 0,
         "description": "Leave blank to use Profit Guard or zero if unset."
       },
+      "holidayVenusEnabled": {
+        "type": "boolean",
+        "default": false,
+        "title": "Let Venus cover the home while away",
+        "description": "Optional for a commissioned Venus E 3.0 using the Local API and a single All-in-One with a Gateway. Prioritises household demand when profitable exports are available."
+      },
+      "holidayDualReserveSoc": {
+        "type": "integer",
+        "minimum": 4,
+        "maximum": 100,
+        "title": "All-in-One reserve with proven Venus support (%)",
+        "description": "Optional. This replaces the normal holiday and evening reserves including their margin while Venus support is verified. Your site reserve still applies. Leave blank to keep the normal reserve."
+      },
+      "holidayVenusEfficiencyPercent": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 100,
+        "default": 78,
+        "title": "Venus round-trip efficiency (%)",
+        "description": "Use a measured figure if known. Profit Guard uses the less efficient battery for sales relying on Venus."
+      },
       "enableEveningExcessExport": {
         "title": "Enable Evening Excess Export",
         "type": "boolean",
@@ -1902,7 +1923,19 @@
             "holidayLoadW",
             "holidayReserveSoc",
             "holidayEfficiencyPercent",
-            "holidayMarginPence"
+            "holidayMarginPence",
+            {
+              "type": "div",
+              "condition": { "functionBody": "return model.marstekIntegrationEnabled === true && model.marstekControlEnabled === true;" },
+              "items": [
+                "holidayVenusEnabled",
+                {
+                  "type": "div",
+                  "condition": { "functionBody": "return model.holidayVenusEnabled === true;" },
+                  "items": ["holidayDualReserveSoc", "holidayVenusEfficiencyPercent"]
+                }
+              ]
+            }
           ]
         }
       ]
