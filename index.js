@@ -392,7 +392,7 @@ class GivHomeModbusPlatform {
     }, onControlFault:async reason=>{if(this.sitePreview.authority){this.sitePreview.authority.hold(reason);this.sitePreview.state.cancel();this.sitePreview.refresh();}await this.marstekAioSession.revoke();},onCommissioned:success=>{if(success&&this.sitePreview.authority?.state.hold==='commissioning'){this.sitePreview.authority.begin('commissioning-complete',Date.now());this.sitePreview.authority.finish();}},onCommissioning:async()=>{if(this.sitePreview.authority){this.sitePreview.authority.hold('commissioning');this.sitePreview.state.cancel();this.sitePreview.refresh();}await this.marstekAioSession.revoke();},onObservation:sample=>this.sitePreview.observe(sample),onUnavailable:()=>{this.holidayPair=null;this.sitePreview.resetContinuity();if(this.sitePreview.state?.intent){this.sitePreview.pauseIntent('telemetry-unavailable');return this.marstekAioSession.holdForTelemetry();}return this.marstekAioSession.revoke();}, onSample: async sample => {
       if(this.config.holidayVenusEnabled===true)this.holidayPair={gateway:sample.gateway,venus:sample.venus};
       const plan=this.sitePreview.sample(sample);if(plan){this.marstekAioSession.qualified=this.marstek.isControlReady();const generation=this.sitePreview.authority.state.generation;void this.marstekAioSession.apply(plan,sample,this.sitePreview.state?.intent).catch(error=>{if(generation!==this.sitePreview.authority.state.generation)return;this.log.error('[Marstek] AIO action failed: %s',error.message);this.sitePreview.authority.hold(error.code==='AIO_STOP_UNCONFIRMED'?'aio-stop-unconfirmed':'aio-control-fault');this.sitePreview.state.cancel();this.sitePreview.refresh();void this.marstek.controlSession?.revoke();});if(generation!==this.sitePreview.authority.state.generation)return {...plan,venusW:0,leaseUntilMs:0};return {...plan,venusW:this.sitePreview.state.intent?.mode==='export'&&plan.aioW>0&&!this.marstekAioSession.exportConfirmed(this.sitePreview.state.intent)?0:plan.venusW,authorityGeneration:generation};}return plan;} });
-    api.on('shutdown', () => {clearInterval(this.powerUpWatch);this.powerUpFeed?.stop();this.wallboxMonitor?.stop();this.stopIogTiming();this.marstek.stop();this.sitePreview.stop();void this.marstekAioSession.revoke().catch(error=>this.marstekAioSession.onFault(error));});
+    api.on('shutdown', () => {this.powerUpClosed=true;clearInterval(this.powerUpWatch);this.powerUpFeed?.stop();this.wallboxMonitor?.stop();this.stopIogTiming();this.marstek.stop();this.sitePreview.stop();void this.marstekAioSession.revoke().catch(error=>this.marstekAioSession.onFault(error));});
 
     api.on('didFinishLaunching', () => {
       this.didFinishLaunching();
@@ -1565,7 +1565,7 @@ class GivHomeModbusPlatform {
     let nextDeferLogMs = acquireStartedMs;
     this.commandPollHoldUntilMs = Math.max(this.commandPollHoldUntilMs, Date.now() + COMMAND_TRANSPORT_QUEUE_HOLD_MS);
 
-    while (this.pollInFlight || this.capabilityDiscoveryInFlight || this.commandTransportInFlight) {
+    while (this.pollInFlight || this.freeMeterPending || this.capabilityDiscoveryInFlight || this.commandTransportInFlight) {
       const waitedMs = Date.now() - acquireStartedMs;
       if (Date.now() >= nextDeferLogMs) {
         this.log.warn('GivHome evidence command deferred: ticket=%s label=%s waitedMs=%s pollInFlight=%s capabilityDiscoveryInFlight=%s commandTransportInFlight=%s automaticMutationPath=local-command-queue', ticket, label, waitedMs, this.pollInFlight ? 'yes' : 'no', this.capabilityDiscoveryInFlight ? 'yes' : 'no', this.commandTransportInFlight ? 'yes' : 'no');
@@ -2694,6 +2694,19 @@ class GivHomeModbusPlatform {
     this.log.warn('GivHome command readback Graceful Continuity: label=%s phase=%s opportunity=%s result=fail error=%s throttled=yes nextLogAfterSeconds=%s', label, event.phase, event.opportunity, event.error || 'unknown', Math.round(this.readbackContinuityLogIntervalMs / 1000));
   }
 
+  async readPowerUpMeter() {
+    // The same direct inverter frame as Homebridge, without publishing it
+    // as a new IOG or Wallbox observation. Serial must match on every read.
+    const client = new DirectLocalReadOnlyClient({
+      ...this.manualChargeClientOptions(), expectedSerial:this.inverterSerial,
+      adapterSerial:DEFAULT_ADAPTER_SERIAL,connectTimeoutMs:1500,readTimeoutMs:2500
+    });
+    const response=await client.readInputRegisters(INPUT_REGISTER_TELEMETRY_START, INPUT_REGISTER_TELEMETRY_COUNT);
+    const raw=decodeInputRegisters0To60(response.values);
+    return {serial:response.inverterSerial,grid:raw.gridSignedPowerW,load:raw.loadPowerW,
+      battery:raw.batterySignedPowerW,soc:raw.socPercent};
+  }
+
   async readChargePrestate(withAcRate = Number.isInteger(this.currentControlOwner('charge')?.before?.[313]), freeCore = false) {
     const chargeTargetEnable = await this.readHoldingRegisters(20, 1, 'charge-target-enable');
     // One coherent CH core bank for Free. Keep the original reads on other paths.
@@ -2874,6 +2887,7 @@ class GivHomeModbusPlatform {
       }
       return freeSafe(id);
     };
+    if(options.directFree)await require('./lib/standalone-power-up').meter(this,true);
     if(freeStart && (original.HR96!==0 || (!freeSafe() && !await awaitPair()) || !freeSafe()))return false;
     const action = await this.beginControlAction('charge', original,
       { HR20: targetPlan.expected.HR20, HR94: startHmm, HR95: endHmm, HR96: 1, HR111: powerPercent, HR116: targetSoc,
@@ -2897,6 +2911,7 @@ class GivHomeModbusPlatform {
       this.log.warn('GivHome AC charge target diagnostic: label=%s profile=%s mismatch=%s action=no-unsafe-speculative-write establishedControlsVerified=yes', options.label || tileOrPlan.displayName || 'Charge', targetPlan.profile, targetVerification.unsafeSpeculativeWrites.join(','));
     }
     if(freeStart){
+      if(options.directFree)await require('./lib/standalone-power-up').meter(this,true);
       let ok=pre.HR96===0;
       if(ok&&!freeSafe(action.id)){
         ok=await awaitPair(action.id);
@@ -2923,6 +2938,10 @@ class GivHomeModbusPlatform {
     }
     this.log.warn('GivHome command charge start complete: label=%s durationMinutes=%s', options.label || tileOrPlan.displayName || 'Charge', minutes);
     this.finishControlActionStart('charge');
+    if(options.directFree&&!options.chargeAuthority()){
+      await this.cleanupOwnedControl('charge','Power Up expired during enable',action.id);
+      return false;
+    }
     this.activeChargeTarget = { source, targetSoc, startHmm, endHmm, powerPercent, endAtMs: end.getTime() };
     if (acRate&&!freeLimit) this.recordOvernightAioRate(action, acRate);
   }
@@ -3214,7 +3233,7 @@ class GivHomeModbusPlatform {
       void this.recoverControlLifecycle().catch(err=>this.log.warn('Free recovery deferred: %s',err.message));
       return;
     }
-    const stamp=this.powerPair?.venusAtMs;
+    const stamp=this.config.powerUpStandalone===true?this.freeDirectMeter?.at:this.powerPair?.venusAtMs;
     if(!Number.isFinite(stamp)||stamp===this.freeRetryStamp||this.powerStopPending||
       this.applianceAutomationInFlight||this.commandIntentPending||this.currentControlOwner('charge')||
       this.currentControlOwner('pause')||this.currentControlOwner('export')||
@@ -3230,9 +3249,16 @@ class GivHomeModbusPlatform {
   startApplianceAutomationLoops() {
     if (this.applianceAutomationTimer) return;
     this.scheduleIogChargeDeadline();
-    if(this.config.powerUpBatteryControl===true&&this.applianceControl.features.octopusSmartWindows){
+    const standalone=require('./lib/standalone-power-up');
+    const directPowerUp=standalone.configured(this);
+    if(directPowerUp||this.config.powerUpBatteryControl===true&&this.applianceControl.features.octopusSmartWindows){
       this.powerUpFeed=require('./lib/power-up').createFeed(this,{end:Infinity});
+      if(directPowerUp)void standalone.refresh(this);
       this.powerUpWatch=setInterval(()=>{
+        if(directPowerUp){
+          void standalone.refresh(this);
+          void standalone.meter(this).catch(()=>{this.freeDirectMeter=null;});
+        }
         require('./lib/bonus-control').cancelIfUnsafe(this);
         try{this.retryFreeOnFreshEvidence()}catch{ /* No retry without verified evidence. */ }
       },1000);
@@ -4935,7 +4961,7 @@ class GivHomeModbusPlatform {
   }
 
   async pollOnce({ecoMeterRefresh}={}) {
-    if (this.pollInFlight) return;
+    if (this.freeMeterPending || this.pollInFlight) return;
     const sharingSnapshot = this.manualChargeSupervisorInFlight && ecoMeterRefresh === true &&
       this.canShareChargeSnapshot?.();
     if (this.manualChargeSupervisorInFlight && !sharingSnapshot) {
@@ -5048,6 +5074,10 @@ class GivHomeModbusPlatform {
   }
 
   handlePollSuccess({ response, model, observedAtMs = Date.now(), durationMs }) {
+    if(this.config?.powerUpStandalone===true&&(!this.freeDirectMeter||observedAtMs>=this.freeDirectMeter.at)){
+      this.freeDirectMeter={at:observedAtMs,serial:response.inverterSerial,grid:model.gridRawPowerW,
+        load:model.loadPowerW,battery:model.batterySignedPowerW,soc:model.socPercent};
+    }
     this.marstekAioEvidence={observedAtMs,identityVerified:Boolean(this.inverterSerial&&response.inverterSerial===this.inverterSerial),serial:response.inverterSerial,socPercent:model.socPercent,acDischargeW:Number.isFinite(model.batterySignedPowerW)?model.batterySignedPowerW:null,gridExportW:model.gridExportPowerW,gridImportW:model.gridImportPowerW,gridRawPowerW:model.gridRawPowerW,solarW:model.pvPowerW,householdLoadW:model.loadPowerW};
     if (this.config?.marstekIntegrationEnabled !== true && this.marstekAioEvidence.identityVerified) {
       try { this.recordStandaloneExportEvidence?.(model, observedAtMs); }

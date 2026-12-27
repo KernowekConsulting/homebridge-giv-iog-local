@@ -23,7 +23,7 @@ You can start with just the battery reading. GivHome v4 works locally without Gi
 |---|---|
 | Set a target for tomorrow morning | [Cheap Overnight and Night Target](docs/OVERNIGHT.md) |
 | Keep battery energy for the house when the car charges | [Intelligent Octopus Go and optional Wallbox checks](docs/IOG.md) |
-| Charge both batteries during a session you’ve joined | [Octopus Power Up](docs/POWER_UP.md) |
+| Charge your battery during a session you’ve joined | [Octopus Power Up](docs/POWER_UP.md) |
 | Add a second battery | [Marstek Venus E 3.0](docs/MARSTEK_SETUP.md) |
 | Sell spare energy while you’re away | [Holiday Mode](docs/HOLIDAY_MODE.md) |
 | Plan around tomorrow’s sunshine | [Predicted Solar](docs/PREDICTED_SOLAR.md) |

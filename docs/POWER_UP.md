@@ -1,37 +1,41 @@
-# Charge both home batteries during Octopus Power Up
+# Charge your home battery during Octopus Power Up
 
-**Join the session with Octopus first.** GivHome checks which sessions you’ve joined. It can’t join one for you. Once you’ve set up Power Up charging, you don’t need to create a separate charge schedule for each session.
+**Local test build.** The standalone option isn’t in 4.2.14. If you already charge a GivEnergy All in One and Venus together, keep your existing settings.
 
-**Update to 4.2.14 or later.** Version 4.2.13 fixed the session check. It failed in 4.2.8 (monitoring only), 4.2.10, 4.2.11 and 4.2.12. All four are deprecated on npm.
+Join each session in Octopus. GivHome checks which sessions you’ve joined and can charge towards 100% during those times. You don’t need to create a separate schedule. Check the terms of your session in Octopus before planning extra use.
 
-## Before you switch it on
+## One GivEnergy inverter
 
-You’ll need a single 6 kW GivEnergy All in One with a CH serial number, a GivEnergy Gateway and a [Marstek Venus E 3.0](MARSTEK_SETUP.md) using the Local API. Check that Venus battery control is enabled and the battery check shows **Ready**. This setup assumes one eligible meter on your Octopus account and one EV charger rated up to 7.4 kW.
+You can use this option without a smart EV tariff, Wallbox, Gateway or Marstek battery. It uses the same checks as timed charging on supported single-phase All in One, AC-coupled and Hybrid inverters. Monitoring alone doesn’t mean your inverter supports charging commands.
 
-## Set it up once
+1. In **GivHome Setup**, check **Maximum battery charge power (kW)** against your inverter’s maximum AC draw. A low value here could leave too little room for other appliances. Check that local polling and appliance control are enabled.
+2. Open **Octopus Power Up** and select **Charge my GivEnergy battery during joined Power Up sessions**. Enter your Octopus API key and account number. If you already read smart slots, GivHome uses those account details.
+3. Confirm whole-home metering only if your inverter’s grid and load readings cover the entire property, including the EV charger. Use one eligible electricity meter. Leave this option off for partial metering, parallel inverters or other independently controlled storage.
+4. Enter the site import limit in watts, up to 15,900 W. Allow for one EV charger up to 7.4 kW. Only select **There is no EV charger at this property** if you have none. A car that’s unplugged or already full still counts as having a charger. Larger or multiple chargers aren’t supported.
+5. Save and follow any Homebridge restart prompt. During the session, check the battery’s actual charging power.
+
+GivHome allows 200 W of headroom and reserves 7.4 kW for the charger unless you’ve confirmed there isn’t one and smart slots are off. It waits if it can’t fit the full configured charge rate. Brief spikes are possible. Software checks don’t replace electrical protection.
+
+## GivEnergy with an optional Venus E 3.0
+
+Use the existing paired option instead of the standalone option. This needs a single 6 kW CH All in One, a GivEnergy Gateway and a [commissioned Marstek Venus E 3.0](MARSTEK_SETUP.md) using the Local API with site coordination enabled. Check that the battery check shows **Ready**. Use one eligible meter and one EV charger up to 7.4 kW.
 
 1. Follow [Set up smart slots](IOG.md#set-up-smart-slots). Choose **Charge towards the IOG target**. Only confirm that Home/Load includes the EV charger if you know it does. A Wallbox sign-in is optional.
 2. Under **GivHome → Intelligent Octopus Go**, select **Charge both batteries during joined Power Up sessions**. Save and follow any restart prompt.
-3. Check the session time in Octopus. When it starts, look at the power going into each battery. A combined percentage alone won’t tell you whether both are charging.
+3. Check each battery’s charging power. GivEnergy gets priority and Venus can use the remaining capacity. They may start at different times.
+
+When Wallbox confirms the car is idle and Octopus shows no active or imminent smart slot, the paired setup can use more power for the batteries. During a smart slot it leaves room for the car. Losing contact with Venus won’t switch on standalone control.
 
 ## What if the car is full?
 
-Suppose you’ve joined a Power Up session from 10:00 to 11:00. Octopus also schedules your car for 10:00, but it’s already full. The car’s slot alone won’t start an IOG top-up. If GivHome verifies the Power Up session and the site checks pass, it can charge both home batteries towards **100%** while the car stays idle.
+A planned smart slot alone won’t start an IOG top-up. A separately verified Power Up session can still charge your home battery while the car is idle. The 15.9 kW import budget applies only to Power Up. A lower site limit takes precedence.
 
-[Cheap Overnight](OVERNIGHT.md) takes priority during your configured overnight window when enabled.
+## What if I’ve joined two sessions in a row?
 
-## What if you’ve joined two sessions in a row?
+If you’ve joined 14:00–15:00 and 15:00–16:00, GivHome can continue through 15:00. It won’t bridge a gap under Power Up. [Cheap Overnight](OVERNIGHT.md) takes priority in its own window.
 
-Join both in Octopus. If the first ends at 15:00 and the second starts at 15:00, GivHome can keep charging across the hour. If there’s a gap, or it can’t confirm you’ve joined the second session, it won’t extend the first.
+## Why hasn’t charging started?
 
-If a reading goes stale, charging may pause. GivHome checks again and can resume within the session once the readings are fresh and the safety checks pass. If you stopped charging yourself, it respects that stop.
-
-## Why might only one battery start?
-
-GivHome accounts for household demand. When Wallbox confirms the car is idle and Octopus shows no active or imminent smart slot, GivHome can use more of the available power for the batteries. During a smart slot it leaves room for the car. The All in One gets priority. Venus can use the remaining capacity. If a large appliance switches on, charging can reduce or pause.
-
-The **15.9 kW import budget applies only to Power Up**. A lower configured site limit takes precedence. Brief spikes are possible.
-
-If neither battery starts, check that the session is joined, the batteries are below target, the Gateway and battery readings are current, and no stop, pause or export is active. GivHome can stop early to allow time for the equipment to respond. Check the session terms in Octopus before planning extra use.
+Check the session in Octopus, battery level, meter readings, available power and any existing charge, pause or export settings. Standalone Power Up won’t arm other stored charge slots. Stale readings can pause charging. GivHome can resume after fresh checks within the session. It honours a manual stop and allows time for the inverter to stop before the end.
 
 [Get help](../SUPPORT.md) · [All guides](README.md)
