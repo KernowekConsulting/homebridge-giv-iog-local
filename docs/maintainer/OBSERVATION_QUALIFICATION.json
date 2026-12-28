@@ -1,8 +1,8 @@
 {
-  "version": "4.2.15-beta.3",
+  "version": "4.2.15-beta.4",
   "status": "simulation-validated",
-  "runtimeSha256": "1bcd89192a52200eb8f2d49818d0f55836c90986b5ee1c66acf0f2259621e451",
-  "evidence": "docs/maintainer/VALIDATION_4.2.15-beta.3.md",
+  "runtimeSha256": "7d2532ffadd3292e2051dea341a1ac3be30bfd4279776a4f48ca6cc374ba9046",
+  "evidence": "docs/maintainer/VALIDATION_4.2.15-beta.4.md",
   "simulationValidation": {
     "sourcePassed": true,
     "packedPassed": true,
@@ -13,10 +13,10 @@
   "networkIsolationPassed": true,
   "faultAndRetentionPassed": true,
   "betaPublication": {
-    "version": "4.2.15-beta.3",
+    "version": "4.2.15-beta.4",
     "authorizedBy": "project owner",
-    "authorizedOn": "2026-12-27",
-    "scope": "holiday-power-up",
+    "authorizedOn": "2026-12-28",
+    "scope": "wallbox-bonus-and-venus-evidence",
     "channel": "beta",
     "commissioningRequired": true,
     "physicalValidationClaimed": false,

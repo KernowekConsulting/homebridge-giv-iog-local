@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.15-beta.4
+
+GivHome can confirm a Wallbox bonus charge sooner when readings arrive late. If Octopus controls your car directly, your usual checks stay the same.
+
+Flight Logs now record Venus temperature alongside power when available, without extra battery checks.
+
 ## 4.2.15-beta.3
 
 - Power Up now shows one charging option for your setup. Selecting it clears the conflicting choice that could prevent Holiday Mode planning ahead.

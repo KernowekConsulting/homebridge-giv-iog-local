@@ -141,8 +141,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.15-beta.3',
-      stage: 'GivHome 4.2.15-beta.3'
+      version: '4.2.15-beta.4',
+      stage: 'GivHome 4.2.15-beta.4'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -2777,7 +2777,13 @@ class GivHomeModbusPlatform {
     if (![1, 2, 3].includes(pauseModeValue)) throw new Error(`pause protection refused: unsupported pause mode ${mode}`);
     const end = options.endDate instanceof Date ? options.endDate : null;
     const original = await this.readPausePrestate();
-    if(options.label==='Wallbox protection'&&original.HR318!==0)return false;
+    if(options.label==='Wallbox protection'){
+      if(original.HR318!==0)return false;
+      const timed=require('./lib/wallbox-pause');
+      const window=timed.windowFor(this.controlProfile,original,+end,Date.now());
+      if(window)return timed.start(this,original,end,window);
+      if(this.controlProfile.pauseTimes&&original.HR319===0&&original.HR320===0)return false;
+    }
     if ([1, 2, 3].includes(Number(original.HR318)) && Number(original.HR318) !== pauseModeValue && (this.manualPauseIntent || this.controlProfile.kind === 'ce-ac-coupled' && !this.currentControlOwner('pause'))) {
       this.log.warn('GivHome Intelligent Octopus Go pause protection preserved manual pause: requestedMode=%s currentHR318=%s manualPauseIntent=%s source=iog-home-battery-protection', modeText, original.HR318, this.manualPauseIntent);
       return false;
@@ -3309,6 +3315,7 @@ class GivHomeModbusPlatform {
   updateIogQualification(nowMs) {
     const observation=this.octopusState.observation;
     const a=this.marstekAioEvidence;
+    if(this.wallboxFlow)require('./lib/wallbox-pause').observe(this,a,nowMs);
     const ct=require('./lib/iog-supporting-load').supportingLoad({nowMs,aio:a,includesEv:this.config.iogCtIncludesEv===true});
     const enabled=this.config.enableIogEvidenceMvp===true && this.applianceControl.features.homeBatteryProtectionDuringSmartSlots;
     const blocked=Boolean(this.emergencyHeld() || this.emergencyInFlight || this.config.marstekAutomationHold || !this.applianceControl.masterGateSatisfied);
@@ -3348,11 +3355,21 @@ class GivHomeModbusPlatform {
     const nowMs = Date.now();
     const previousPollMs = this.octopusState.lastPollMs;
     const recovery = require('./lib/iog-recovery');
-    const attempt = recovery.begin(this.octopusState,nowMs,this.applianceControl.octopusPollSeconds*1000,force);
-    if (!attempt) return;
     const enhanced = this.config.enableIogEvidenceMvp===true &&
       this.applianceControl.features.homeBatteryProtectionDuringSmartSlots &&
       this.applianceControl.octopusPollSeconds*1000 > APPLIANCE_AUTOMATION_INTERVAL_MS;
+    const c=this.applianceControl;
+    // A failed speculative poll can invalidate Charge Cap evidence. Keep direct
+    // Octopus customers on their existing cadence, including ordinary retries.
+    const wallboxDaytime=enhanced && c.octopusPollSeconds===120 &&
+      this.config.wallboxBatteryControl===true && this.wallboxMonitor &&
+      this.octopusState.observation?.deviceKind==='SmartFlexChargePoint' &&
+      !require('./lib/appliance-integrated-control').getClockWindow(new Date(nowMs),
+        c.cheapStart||'23:30',c.cheapEnd||'05:30').active;
+    const attempt = recovery.begin(this.octopusState,nowMs,c.octopusPollSeconds*1000,force,
+      wallboxDaytime ? APPLIANCE_AUTOMATION_INTERVAL_MS : 0,
+      wallboxDaytime ? this.wallboxMonitor.pendingAt?.() : null);
+    if (!attempt) return;
     const finish = error => recovery.finish(this.octopusState,attempt,APPLIANCE_AUTOMATION_INTERVAL_MS,enhanced,error,
       (format,data)=>this.log?.warn?.(format,data));
     this.octopusState.polling = true;
@@ -3397,12 +3414,20 @@ class GivHomeModbusPlatform {
 
   async getOctopusToken() {
     if (this.octopusState.token && Date.now() - this.octopusState.tokenRetrievedAt < 55 * 60 * 1000) return this.octopusState.token;
+    if (Date.now() < this.octopusState.authBlockedUntil)
+      throw Object.assign(Error('Octopus authentication deferred'),{retryAfterMs:this.octopusState.authBlockedUntil-Date.now()});
     const response = await fetch('https://api.octopus.energy/v1/graphql/', {
+      signal: AbortSignal.timeout(15000), redirect: 'error',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: 'mutation obtainKrakenToken($input: ObtainJSONWebTokenInput!) { obtainKrakenToken(input: $input) { token } }', variables: { input: { APIKey: this.applianceControl.octopusApiKey } } })
     });
-    const body = await response.json();
+    const body = await response.json().catch(()=>null);
+    const retryAfterMs = require('./lib/octopus-budget').retryDelay(response,body);
+    if (retryAfterMs && (!response.ok || body?.errors?.length || !body?.data?.obtainKrakenToken?.token)) {
+      this.octopusState.authBlockedUntil=Date.now()+retryAfterMs;
+      throw Object.assign(Error('Octopus authentication deferred'),{retryAfterMs});
+    }
     if (!response.ok) throw new Error(`Intelligent Octopus Go token HTTP ${response.status}`);
     const token = body?.data?.obtainKrakenToken?.token;
     this.log.warn('GivHome Kraken authentication evidence: operation=obtainKrakenToken httpStatus=%s tokenPresent=%s errorCount=%s credentialsLogged=no', response.status, Boolean(token), Array.isArray(body?.errors)?body.errors.length:0);

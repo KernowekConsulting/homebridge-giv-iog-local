@@ -2,7 +2,7 @@ name: Publish npm
 
 on:
   push:
-    tags: ['v4.2.15-beta.3']
+    tags: ['v4.2.15-beta.4']
 
 permissions:
   id-token: write
@@ -20,10 +20,10 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
-      - name: Verify Holiday Mode beta
+      - name: Verify GivHome beta
         run: |
           npm install --global npm@11.21.3
-          test "$(node -p 'require("./package.json").version')" = "4.2.15-beta.3"
+          test "$(node -p 'require("./package.json").version')" = "4.2.15-beta.4"
           test "$(node tools/verify-observation-qualification.js --runtime-hash)" = "$(node -p 'require("./docs/maintainer/OBSERVATION_QUALIFICATION.json").runtimeSha256')"
           node tools/verify-observation-qualification.js --beta-publication
           npm ci --ignore-scripts
@@ -33,17 +33,17 @@ jobs:
       - name: Validate the packed release
         run: |
           npm pack --ignore-scripts
-          sha256sum -c <<< "c540f7b9a70d55f1a5474473f15e84f83fc18bfbfdce4eb6413b1f5370817da8  homebridge-giv-iog-local-4.2.15-beta.3.tgz"
+          sha256sum -c <<< "66d1e0aa4a226988a3781096c2a1a563e646f9634edcee521e89744940ec319c  homebridge-giv-iog-local-4.2.15-beta.4.tgz"
           mkdir verified-package
-          tar -xzf homebridge-giv-iog-local-4.2.15-beta.3.tgz -C verified-package
+          tar -xzf homebridge-giv-iog-local-4.2.15-beta.4.tgz -C verified-package
           ln -s "$PWD/node_modules" verified-package/package/node_modules
           cd verified-package/package
           node tools/verify-release.js
           node tools/verify-release-notes.js
           node tools/verify-observation-qualification.js --beta-publication
           TZ=Europe/London node --test tools/{agile-profit-guard,holiday-mode,holiday-ui,predictive-power-up,standalone-power-up}.test.js
-          TZ=Europe/London node --test tools/bonus-control.test.js tools/power-up.test.js tools/wallbox-*.test.js tools/iog-timing.test.js tools/iog-qualification.test.js tools/iog-cap.test.js tools/iog-supporting-load.test.js tools/iog-release-journey.test.js tools/iog-stable-release.test.js
+          TZ=Europe/London node --test tools/bonus-control.test.js tools/bonus-confirmation.test.js tools/octopus-budget.test.js tools/venus-temperature.test.js tools/iog-recovery.test.js tools/power-up.test.js tools/wallbox-*.test.js tools/iog-timing.test.js tools/iog-qualification.test.js tools/iog-cap.test.js tools/iog-supporting-load.test.js tools/iog-release-journey.test.js tools/iog-stable-release.test.js
           npm run test:hap
           TZ=Europe/London node --test tools/marstek-charging.test.js tools/venus-stop-safety.test.js tools/stop-episode-recovery.test.js tools/site-eco.test.js tools/priority-journeys.test.js
       - name: Publish beta package with provenance
-        run: npm publish homebridge-giv-iog-local-4.2.15-beta.3.tgz --access public --tag beta --provenance
+        run: npm publish homebridge-giv-iog-local-4.2.15-beta.4.tgz --access public --tag beta --provenance
