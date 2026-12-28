@@ -42,11 +42,11 @@ Check the session in Octopus, battery level, meter readings, available power and
 
 ## Make room before a Power Up
 
-If you use Holiday Mode on a CH All-in-One, GivHome can sell spare energy before a joined session. You can use it with or without Venus. Leave it off if you prefer to keep that energy for the evening.
+If you use [GivHome Optimiser](OPTIMISER.md) on a CH All-in-One, GivHome can sell spare energy before a joined session. You can use it with or without Venus. Leave it off if you prefer to keep that energy for the evening.
 
-1. Set up Power Up charging above. In Holiday Mode, check your dates, tariff codes, expected home use and reserve.
+1. Set up Power Up charging above. Check your tariffs and reserve. For Holiday Mode, also check your dates and expected home use.
 2. Under **Octopus Power Up**, select **Make room before a Power Up**. Check the prices and limits before you leave.
-3. Check the Flight Log for the Holiday Mode request and its expected refill window. Check measured charging separately. A booking can change, and a refund depends on Octopus’s calculation.
+3. Check the Flight Log for the Optimiser or Holiday Mode request and its expected refill window. Check measured charging separately. A booking can change, and a refund depends on Octopus’s calculation.
 
 GivHome looks up to three hours ahead. It allows for space already in the battery, conversion losses, time to start and stop, and the energy you expect to use at home. The sale must beat the overnight replacement cost and margin. If Evening Excess Export Profit Guard is on, use matching tariffs. The stricter efficiency and margin apply to pre-sales.
 
@@ -54,6 +54,6 @@ An early sale ends before the booked start. If GivHome loses confirmation, it as
 
 ### If you also use Axle
 
-Check both providers’ participation rules first. **Give Axle priority using a local schedule** requires a working NetCost schedule on the same host. Leave this off if you do not have that integration. It does not enrol you or send commands to Axle.
+Check both providers’ participation rules first. **Give Axle events priority** requires a compatible local Axle schedule on the same host. Leave this off if you do not have that integration. It does not enrol you or send commands to Axle.
 
 A confirmed event holds automatic sales. A Power Up can still finish at least two minutes before the event. An overlapping Power Up waits until two minutes after the event and must pass the usual checks again. If the schedule is unavailable, automatic sales and Power Up charging wait. Manual commands, IOG protection and Cheap Overnight keep their own controls. Short-notice events can arrive between schedule checks.

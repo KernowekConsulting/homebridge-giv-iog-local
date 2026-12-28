@@ -1,5 +1,3 @@
-## Wallbox and Intelligent Octopus Go
+## GivHome Optimiser
 
-GivHome can confirm a Wallbox bonus charge sooner when readings arrive late. If Octopus controls your car directly, your usual checks stay the same.
-
-Flight Logs now record Venus temperature alongside power when available, without extra battery checks.
+Standard looks for better Agile Outgoing prices while keeping energy for your home. Aggressive can sell more when the extra income covers peak electricity later. Holiday plans around the dates you’re away. Your usual settings stay in place until you opt in.

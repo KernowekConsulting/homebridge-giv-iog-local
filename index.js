@@ -131,6 +131,7 @@ const CANCEL_DISABLE_ATTEMPTS = 6;
 
 
 const profitGuard = require('./lib/agile-profit-guard');
+const agileOptimisation = require('./lib/agile-optimisation');
 class GivHomeModbusPlatform {
   constructor(log, config, api, {venusTransport=require('./lib/marstek/build-profile').transport}={}) {
     this.config = config || {};
@@ -141,8 +142,8 @@ class GivHomeModbusPlatform {
     if(this.config.marstekIntegrationEnabled===false)this.config={...this.config,marstekDevices:[],marstekShadowEnabled:false,marstekSitePreviewEnabled:false};
     const flight = createInternalFlightRecorderLogger(log, {
       baseDir: this.config.flightRecorderDir || '/var/lib/homebridge/givhome-flight-recorder',
-      version: '4.2.15-beta.4',
-      stage: 'GivHome 4.2.15-beta.4'
+      version: '4.3.0-beta.1',
+      stage: 'GivHome 4.3.0-beta.1'
     });
     this.flightRecorder = flight.recorder;
     this.log = flight.log;
@@ -390,7 +391,7 @@ class GivHomeModbusPlatform {
       if(pair&&this.powerUpFeed)this.powerPair=pair;
       return this.marstekPolicyContext(nowMs);
     }, onControlFault:async reason=>{if(this.sitePreview.authority){this.sitePreview.authority.hold(reason);this.sitePreview.state.cancel();this.sitePreview.refresh();}await this.marstekAioSession.revoke();},onCommissioned:success=>{if(success&&this.sitePreview.authority?.state.hold==='commissioning'){this.sitePreview.authority.begin('commissioning-complete',Date.now());this.sitePreview.authority.finish();}},onCommissioning:async()=>{if(this.sitePreview.authority){this.sitePreview.authority.hold('commissioning');this.sitePreview.state.cancel();this.sitePreview.refresh();}await this.marstekAioSession.revoke();},onObservation:sample=>this.sitePreview.observe(sample),onUnavailable:()=>{this.holidayPair=null;this.sitePreview.resetContinuity();if(this.sitePreview.state?.intent){this.sitePreview.pauseIntent('telemetry-unavailable');return this.marstekAioSession.holdForTelemetry();}return this.marstekAioSession.revoke();}, onSample: async sample => {
-      if(this.config.holidayVenusEnabled===true||this.config.powerUpOptimise===true)this.holidayPair={gateway:sample.gateway,venus:sample.venus};
+      if(this.config.holidayVenusEnabled===true||this.config.powerUpOptimise===true||agileOptimisation.enabled(this))this.holidayPair={gateway:sample.gateway,venus:sample.venus};
       const plan=this.sitePreview.sample(sample);if(plan){this.marstekAioSession.qualified=this.marstek.isControlReady();const generation=this.sitePreview.authority.state.generation;void this.marstekAioSession.apply(plan,sample,this.sitePreview.state?.intent).catch(error=>{if(generation!==this.sitePreview.authority.state.generation)return;this.log.error('[Marstek] AIO action failed: %s',error.message);this.sitePreview.authority.hold(error.code==='AIO_STOP_UNCONFIRMED'?'aio-stop-unconfirmed':'aio-control-fault');this.sitePreview.state.cancel();this.sitePreview.refresh();void this.marstek.controlSession?.revoke();});if(generation!==this.sitePreview.authority.state.generation)return {...plan,venusW:0,leaseUntilMs:0};return {...plan,venusW:this.sitePreview.state.intent?.mode==='export'&&plan.aioW>0&&!this.marstekAioSession.exportConfirmed(this.sitePreview.state.intent)?0:plan.venusW,authorityGeneration:generation};}return plan;} });
     api.on('shutdown', () => {this.powerUpClosed=true;clearInterval(this.powerUpWatch);this.powerUpFeed?.stop();this.wallboxMonitor?.stop();this.stopIogTiming();this.marstek.stop();this.sitePreview.stop();void this.marstekAioSession.revoke().catch(error=>this.marstekAioSession.onFault(error));});
 
@@ -3128,7 +3129,8 @@ class GivHomeModbusPlatform {
       ()=>!require('./lib/predictive-power-up').priority(this,Date.now()).hold:undefined;
     if(axleGuard&&!axleGuard())throw Error('Axle priority');
     const isEvening = String(label).toLowerCase().includes('evening excess export');
-    const guarded = options.automatic === true && label === profitGuard.SOURCE && profitGuard.enabled(this);
+    if (options.opportunity && (!options.opportunityGuard?.() || label!==profitGuard.SOURCE || !profitGuard.enabled(this))) throw Error('Optimiser sale withdrawn');
+    const guarded = options.automatic === true && label === profitGuard.SOURCE && profitGuard.enabled(this) && !options.opportunity;
     if (guarded) profitGuard.check(this, now, end);
     const exportTargetSoc = validPercentOrDefault(options.exportTargetSoc ?? this.applianceControl.manualExportTargetSoc, 30);
     const decisionOptions = Object.assign({}, options, {
@@ -3147,9 +3149,11 @@ class GivHomeModbusPlatform {
       throw error;
     }
     if (guarded) profitGuard.check(this, now, end);
+    if (options.opportunity && (original.HR59!==0 || !options.opportunityGuard())) throw Error('Optimiser preflight withdrawn');
     if (options.holidayGuard && (original.HR59 !== 0 || !options.holidayGuard())) throw Error('Holiday export no longer eligible');
     await this.beginControlAction('export', {
       ...original, profileKind, source: label, exportSource: powerDecision.source,
+      ...(options.opportunity?{agileOpportunity:options.opportunity}:{}),
       ...(options.holidayRefill?{holidayRefill:options.holidayRefill}:{}),
       ...(options.holidayCreditW?{holidayCreditW:options.holidayCreditW}:{}),
       expectedGridKwh: Number.isFinite(powerDecision.expectedGridExportKw) ? powerDecision.expectedGridExportKw * minutes / 60 : null
@@ -3178,8 +3182,9 @@ class GivHomeModbusPlatform {
     this.log.warn('GivHome evidence export power enforced: label=%s source=%s HR112=%s readback=%s HR59=not-yet-enabled route=%s', label, powerDecision.source, powerPercent, preEnable.HR112, profileKind);
     if (guarded) profitGuard.check(this, now, end);
     if(axleGuard&&!axleGuard())throw Error('Axle priority before enable');
+    if (options.opportunity && (preEnable.HR59!==0 || !options.opportunityGuard())) throw Error('Optimiser activation cancelled');
     if (options.holidayGuard && (preEnable.HR59 !== 0 || !options.holidayGuard())) throw Error('Holiday activation cancelled');
-    await this.writeDirectRegister(59, 1, `GivHome evidence export HR59 enable after HR112 ${powerDecision.source}`, options.holidayGuard||axleGuard);
+    await this.writeDirectRegister(59, 1, `GivHome evidence export HR59 enable after HR112 ${powerDecision.source}`, options.opportunityGuard||options.holidayGuard||axleGuard);
     const post = await this.readExportPrestate(profileKind);
     if (post.HR59 !== 1 || !require('./lib/control-state').sameValues(require('./lib/control-lifecycle').numeric(post), this.currentControlOwner('export').expected)) throw new Error('export enable readback did not confirm the complete owned settings');
     if (Number(post.HR112) !== Number(powerPercent)) throw new Error(`export post-enable HR112 mismatch: expected=${powerPercent} actual=${post.HR112}`);
@@ -3488,6 +3493,7 @@ class GivHomeModbusPlatform {
     await this.recoverControlLifecycle();
     if (this.controlStorageFault || Object.values(this.controlLedger?.owners || {}).some(o => o.phase !== 'active')) return;
     await require('./lib/predictive-power-up').supervise(this,Date.now());
+    if (agileOptimisation.owned(this.currentControlOwner('export'))) await agileOptimisation.supervise(this);
     await require('./lib/holiday-mode').supervise(this);
     const model = this.latestModel;
     if (!model || this.health.state !== 'online') return;
@@ -3689,6 +3695,7 @@ class GivHomeModbusPlatform {
       this.logCheapOvernightPlan({ active: false, reason: !this.applianceControl.features.cheapOvernightCharging ? 'cheap-overnight-disabled' : !socBelowTarget ? 'soc-at-or-above-target' : !hasWindowEnd ? 'cheap-window-end-unavailable' : cheapOvernightOwnsWindow && !overnightTopUpAllowed ? 'waiting-for-sustained-soc-drop' : 'conditions-not-met', cheapState, model, minutes, carePlan: batteryCarePlanForEvidence, trigger: 'fallback-cheap-window-supervisor' });
     }
 
+    if (agileOptimisation.owned(this.currentControlOwner('export'))) return;
     profitGuard.warm(this, +now);
     const eveningOwner = profitGuard.enabled(this) && this.currentControlOwner('export');
     if (profitGuard.enabled(this) && eveningOwner?.source === profitGuard.SOURCE) {
@@ -3732,6 +3739,7 @@ class GivHomeModbusPlatform {
     }
 
     if (eveningOwner && eveningOwner.source !== profitGuard.SOURCE) return;
+    if (agileOptimisation.enabled(this) && await agileOptimisation.reconcile(this)) return;
     const eee = this.evaluateEveningExcessExport(model, cheapState, now);
     if (eee?.start && !this.occurrenceStopped('Evening Excess Export', now, eee.end)) {
       await this.withManualChargeTransportGate('GivHome Evening Excess Export', async () => {
@@ -3939,9 +3947,7 @@ class GivHomeModbusPlatform {
       const periodFrom = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
       const periodTo = new Date(now.getTime() + 36 * 60 * 60 * 1000).toISOString();
       const url = `https://api.octopus.energy/v1/products/${encodeURIComponent(productCode)}/electricity-tariffs/${encodeURIComponent(tariffCode)}/standard-unit-rates/?period_from=${encodeURIComponent(periodFrom)}&period_to=${encodeURIComponent(periodTo)}&page_size=1500`;
-      const response = await fetch(url, { headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error(`Agile Outgoing price HTTP ${response.status}`);
-      const body = await response.json();
+      const body = await require('./lib/octopus-budget').tariff(fetch,url);
       const rows = Array.isArray(body?.results) ? body.results : [];
       const rates = rows.map((row) => {
         const start = new Date(row.valid_from);
@@ -5123,6 +5129,7 @@ class GivHomeModbusPlatform {
     this.health.totalPolls += 1;
     this.health.consecutiveFailures = 0;
     this.health.lastSuccessAt = new Date();
+    agileOptimisation.record(this, Date.now());
     this.health.lastErrorReason = '';
     this.health.lastResponseMeta = response.lastUnexpectedResponse || null;
 

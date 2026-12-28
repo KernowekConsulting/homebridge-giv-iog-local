@@ -14,6 +14,7 @@ If the car is full, a planned smart slot alone won’t start a new bonus battery
 
 ## Add to your setup
 
+- [Choose Standard, Aggressive or Holiday for battery exports](OPTIMISER.md)
 - [Connect Wallbox and check your first smart slot](IOG.md#wallbox)
 - [Set up a Marstek Venus E 3.0 alongside an All in One](MARSTEK_SETUP.md)
 - [Estimate tomorrow’s solar generation](PREDICTED_SOLAR.md)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.0-beta.1
+
+Standard looks for better Agile Outgoing prices while keeping energy for your home. Aggressive can sell more when the extra income covers peak electricity later. Holiday plans around the dates you’re away. Your usual settings stay in place until you opt in.
+
 ## 4.2.15-beta.4
 
 GivHome can confirm a Wallbox bonus charge sooner when readings arrive late. If Octopus controls your car directly, your usual checks stay the same.

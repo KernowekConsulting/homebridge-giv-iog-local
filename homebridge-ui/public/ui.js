@@ -178,7 +178,7 @@
         const chargingOption=hasVenus()?'powerUpBatteryControl':'powerUpStandalone';
         power.items=power.items.filter(item=>item!=='powerUpAxle').map(item=>
           item?.items?.includes('powerUpOptimise')?{...item,condition:{
-            functionBody:'return model.holidayEnabled === true && model.'+chargingOption+' === true;'
+            functionBody:'return (model.holidayEnabled === true || (model.enableEveningExcessExport === true && model.eveningAgileProfitGuard === true && (model.optimiserMode === "standard" || model.optimiserMode === "aggressive"))) && model.'+chargingOption+' === true;'
           }}:item);
         power.items.push({type:'fieldset',title:'Axle events',expandable:true,
           expanded:current.powerUpAxle===true,items:['powerUpAxle']});

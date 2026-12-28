@@ -431,6 +431,17 @@
         "default": false,
         "description": "Plan export of spare battery energy before Cheap Overnight begins. Use the Excess Out tile in Apple Home to turn this on or off. Enable this only if you are paid for export."
       },
+      "optimiserMode": {
+        "type": "string",
+        "default": "off",
+        "title": "Optimiser for Agile Outgoing",
+        "oneOf": [
+          { "title": "Off", "enum": ["off"] },
+          { "title": "Standard", "enum": ["standard"] },
+          { "title": "Aggressive", "enum": ["aggressive"] }
+        ],
+        "description": "Standard looks for better prices from 16:00 and keeps energy for likely home use. Aggressive can sell more if the price covers buying electricity for your home later at peak rates. Both need Cheap Overnight and one CH All-in-One. Set dates in Holiday Mode to change the plan while you’re away."
+      },
       "eveningAgileProfitGuard": {
         "title": "Agile Outgoing Profit Guard",
         "type": "boolean",
@@ -1576,11 +1587,11 @@
       },
       "powerUpOptimise": {
         "type": "boolean", "default": false, "title": "Make room before a Power Up",
-        "description": "Holiday Mode can sell spare energy before a session you’ve joined if the price covers replacement and losses. A refill or refund isn’t guaranteed."
+        "description": "The Optimiser can sell spare energy before a session you’ve joined if the price covers replacement and losses. A refill or refund isn’t guaranteed."
       },
       "powerUpAxle": {
         "type": "boolean", "default": false, "title": "Give Axle events priority",
-        "description": "Only for homes running NetCost on this device. If it can’t check the Axle schedule, GivHome waits before starting automatic exports or Power Up charging."
+        "description": "Requires a compatible local Axle schedule on this device. If it can’t check the Axle schedule, GivHome waits before starting automatic exports or Power Up charging."
       },
       "powerUpStandalone": {
         "title": "Charge my GivEnergy battery during Power Up",
@@ -1725,7 +1736,7 @@
       "description": "Join a session in the Octopus app first. For a GivEnergy battery with Venus, use the option under Intelligent Octopus Go.",
       "items": ["powerUpStandalone", "powerUpAxle", {
         "type": "div", "notitle": true,
-        "condition": {"functionBody": "return model.holidayEnabled === true && (model.powerUpStandalone === true || model.powerUpBatteryControl === true);"},
+        "condition": {"functionBody": "return (model.holidayEnabled === true || (model.enableEveningExcessExport === true && model.eveningAgileProfitGuard === true && (model.optimiserMode === 'standard' || model.optimiserMode === 'aggressive'))) && (model.powerUpStandalone === true || model.powerUpBatteryControl === true);"},
         "items": ["powerUpOptimise"]
       }, {
         "type": "div", "notitle": true,
@@ -1984,7 +1995,7 @@
       "title": "Holiday Mode",
       "expandable": true,
       "expanded": false,
-      "description": "Sell spare energy in the best paying half-hours while you’re away. This replaces your usual automatic exports until you return. Requires Cheap Overnight and an All-in-One with a serial starting CH.",
+      "description": "The Holiday Optimiser sells spare energy in the best paying half-hours while you’re away. This replaces your usual automatic exports until you return. Requires Cheap Overnight and an All-in-One with a serial starting CH.",
       "items": [
         "holidayEnabled",
         {
@@ -2045,7 +2056,7 @@
               "type": "div",
               "notitle": true,
               "condition": { "functionBody": "return model.eveningAgileProfitGuard === true;" },
-              "items": ["eveningAgileExportTariff", "eveningImportTariff", "eveningEfficiencyPercent", "eveningProfitMarginPence"]
+              "items": ["eveningAgileExportTariff", "eveningImportTariff", "eveningEfficiencyPercent", "eveningProfitMarginPence", {"key":"optimiserMode","required":true}]
             },
             {
               "type": "fieldset",

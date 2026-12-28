@@ -29,7 +29,7 @@ const evening=copy.form.find(x=>x.title==='Evening Excess Export').items[1].item
 const guardIndex=evening.indexOf('eveningAgileProfitGuard');
 assert.equal(guardIndex,evening.indexOf('eveningExportPowerKw')+1);
 assert.equal(copy.schema.properties.eveningAgileProfitGuard.default,false);
-assert.deepEqual(evening[guardIndex+1].items,['eveningAgileExportTariff','eveningImportTariff','eveningEfficiencyPercent','eveningProfitMarginPence']);
+assert.deepEqual(evening[guardIndex+1].items,['eveningAgileExportTariff','eveningImportTariff','eveningEfficiencyPercent','eveningProfitMarginPence',{key:'optimiserMode',required:true}]);
 assert.equal(evening[guardIndex+1].condition.functionBody,'return model.eveningAgileProfitGuard === true;');
 evening.splice(guardIndex,2);
 const section=copy.form.findIndex(x=>x.title==='Octopus Power Up');
